@@ -1,0 +1,19 @@
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+
+# Local SQLite database (auto-created & seeded via seed_demo.py)
+backend/kalibrasi.db
+
+# Internal UI tooling artifacts
+anti-slop/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

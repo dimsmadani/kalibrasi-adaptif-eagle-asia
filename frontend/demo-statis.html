@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sistem Kalibrasi Adaptif – Prototipe Metrologi</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#14231f;--mut:#5d6d68;--line:#d9e0dd;--acc:#0e7a45;--accbg:#dcf0e3;--ok:#1b7a43;--okbg:#dff2e6;--warn:#8a5a00;--warnbg:#fbeccb;--soon:#a8470b;--soonbg:#fbdcc6;--bad:#a3201f;--badbg:#f8d6d5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1917;--card:#17252b;--ink:#e6efec;--mut:#98aaa4;--line:#2b3d41;--acc:#5fcf8f;--accbg:#17392a;--ok:#6fd498;--okbg:#17382a;--warn:#e9bd5a;--warnbg:#3b2f10;--soon:#f0a070;--soonbg:#40250f;--bad:#f28b88;--badbg:#431a1a}}
+:root[data-theme="dark"]{--bg:#0f1917;--card:#17252b;--ink:#e6efec;--mut:#98aaa4;--line:#2b3d41;--acc:#5fcf8f;--accbg:#17392a;--ok:#6fd498;--okbg:#17382a;--warn:#e9bd5a;--warnbg:#3b2f10;--soon:#f0a070;--soonbg:#40250f;--bad:#f28b88;--badbg:#431a1a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Public Sans',system-ui,sans-serif}
+h1,h2,h3{font-family:'Bricolage Grotesque',Georgia,serif;margin:0;line-height:1.2}
+header{padding:20px 16px 0;max-width:1100px;margin:auto}
+header h1{font-size:26px}header p{margin:4px 0 0;color:var(--mut);max-width:70ch}
+nav{display:flex;gap:4px;overflow-x:auto;margin:16px auto 0;max-width:1100px;padding:0 16px;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font:600 14px 'Public Sans',sans-serif;color:var(--mut);cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--acc);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1100px;margin:auto;padding:16px}
+section{display:none}section.on{display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+.stat b{font:700 26px 'Bricolage Grotesque',serif;display:block}.stat span{color:var(--mut);font-size:13px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:600}
+tr.row{cursor:pointer}tr.row:hover{background:var(--accbg)}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600}
+.s-ok{background:var(--okbg);color:var(--ok)}.s-warn{background:var(--warnbg);color:var(--warn)}.s-soon{background:var(--soonbg);color:var(--soon)}.s-bad{background:var(--badbg);color:var(--bad)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+input,select{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.btn{background:var(--acc);color:var(--bg);border:0;border-radius:6px;padding:9px 16px;font:600 14px 'Public Sans',sans-serif;cursor:pointer}
+.btn.alt{background:var(--accbg);color:var(--acc)}
+.big{font:700 44px 'Bricolage Grotesque',serif;color:var(--acc)}
+.mut{color:var(--mut);font-size:13.5px}.fx{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:3px 0 10px}.bar i{display:block;height:100%;background:var(--acc)}
+ul{padding-left:20px;margin:6px 0}.q{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
+[hidden]{display:none!important}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.lg{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px}
+.lg h1{font-size:28px;margin-bottom:4px}.lg .f{margin-top:12px}
+.err{color:var(--bad);font-weight:600;font-size:13.5px;min-height:20px;margin:10px 0 0}
+.demo{display:grid;gap:6px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.demo button{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;color:var(--ink);font:13.5px 'Public Sans',sans-serif;cursor:pointer}
+.demo button:hover{border-color:var(--acc)}
+.logo{display:block;height:46px;width:auto}.lg .logo{height:84px;margin:0 auto 10px}.brand{display:flex;align-items:center;gap:12px}.brand small{display:block;color:var(--mut);font-size:13px}.alr{border-left:4px solid var(--c);background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;padding:8px 12px;margin:6px 0}.alr b{color:var(--c)}</style></head><body>
+<div id="login"><form class="lg" id="lf" autocomplete="off">
+<img class="logo" alt="Logo Metrologi" src="/logo.svg"><h1 style="text-align:center">Kalibrasi Adaptif</h1><p class="mut" style="margin:0;text-align:center">Prototipe Metrologi · Masuk untuk melihat jadwal kalibrasi Prototipe Metrologi.</p>
+<div class="f"><label for="lu">Nama pengguna</label><input id="lu" required autocapitalize="none"></div>
+<div class="f"><label for="lp">Kata sandi</label><input id="lp" type="password" required></div>
+<p class="err" id="le" role="alert"></p>
+<button class="btn" style="width:100%;margin-top:6px" type="submit">Masuk</button>
+<div class="demo"><span class="mut">Akun demo (klik untuk mengisi):</span>
+<button type="button" data-u="teknisi">teknisi · Teknisi kalibrasi</button>
+<button type="button" data-u="penyelia">penyelia · Penyelia laboratorium</button>
+<button type="button" data-u="admin">admin · Staf administrasi</button></div>
+<p class="mut" style="margin:12px 0 0;font-size:12.5px">Login ini simulasi di sisi peramban untuk demonstrasi. Sistem sebenarnya memerlukan autentikasi di peladen.</p>
+</form></div>
+<header><div class="fx" style="justify-content:space-between"><div class="brand"><img class="logo" alt="Logo Metrologi" src="/logo.svg"><div><small>Prototipe Metrologi</small><h1>Kalibrasi Adaptif</h1></div></div><div class="fx"><span id="who" class="mut"></span><button class="btn alt" id="out" type="button">Keluar</button></div></div>
+<p>Sistem informasi penjadwalan kalibrasi dinamis berbasis drift dan intensitas pemakaian alat ukur – Prototipe Metrologi. Seluruh data di halaman ini adalah <b>data sintetis</b>.</p></header>
+<nav role="tablist" id="tabs">
+<button role="tab" data-t="dash" aria-selected="true">Jadwal dinamis</button>
+<button role="tab" data-t="inp" aria-selected="false">Catat kalibrasi</button>
+<button role="tab" data-t="alat" aria-selected="false">Data alat</button>
+<button role="tab" data-t="lap" aria-selected="false">Laporan</button>
+<button role="tab" data-t="uji" aria-selected="false">Pengujian UAT &amp; SUS</button>
+<button role="tab" data-t="tentang" aria-selected="false">Metode &amp; status data</button></nav>
+<main>
+<section id="dash" class="on">
+<div id="al"></div><div class="stats" id="stats"></div>
+<div class="box"><h2 style="font-size:18px;margin-bottom:8px">Daftar alat menurut tanggal jatuh tempo</h2>
+<p class="mut" style="margin:0 0 8px">Klik baris untuk melihat alasan rekomendasi. Keputusan akhir tetap pada personel berwenang (ILAC-G24/OIML D 10).</p>
+<div class="scroll"><table><thead><tr><th>Alat</th><th>Pelanggan</th><th>Interval adaptif</th><th>Jatuh tempo</th><th>Sisa hari</th><th>Status</th><th>Peringatan status alat</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<div class="box" id="det" hidden></div>
+</section>
+
+<section id="inp"><div class="box"><h2 style="font-size:18px;margin-bottom:10px">Catat hasil kalibrasi baru</h2>
+<div class="grid">
+<div><label for="f_id">Alat</label><select id="f_id"></select></div>
+<div><label for="f_af">Nilai as-found (simpangan, satuan alat)</label><input id="f_af" type="number" step="any" value="0.4"></div>
+<div><label for="f_al">Nilai as-left (simpangan setelah penyetelan)</label><input id="f_al" type="number" step="any" value="0.05"></div>
+<div><label for="f_per">Periode sejak kalibrasi terakhir (bulan)</label><input id="f_per" type="number" min="1" value="12"></div>
+<div><label for="f_hr">Pemakaian (jam per bulan)</label><input id="f_hr" type="number" min="0" value="200"></div>
+<div><label for="f_env">Indeks lingkungan (1 ringan – 5 berat)</label><input id="f_env" type="number" min="1" max="5" value="3"></div></div>
+<p class="mut">Simpangan as-found diukur terhadap as-left siklus sebelumnya; drift = selisih tersebut dibagi lama periode.</p>
+<div class="fx"><button class="btn" id="hit">Hitung rekomendasi interval</button><button class="btn alt" id="sv" hidden>Simpan sebagai siklus baru</button></div>
+<div id="res" style="margin-top:14px"></div></div></section>
+
+<section id="alat"><div class="box"><h2 style="font-size:18px;margin-bottom:10px">Tambah alat ukur</h2><div class="grid">
+<div><label for="a_id">ID alat</label><input id="a_id" value="TK-050"></div><div><label for="a_nama">Nama alat</label><input id="a_nama" value="Pressure gauge 0–16 bar"></div>
+<div><label for="a_jenis">Jenis</label><select id="a_jenis"><option>Tekanan</option><option>Suhu</option><option>Kelistrikan</option><option>Massa</option></select></div>
+<div><label for="a_cust">Pelanggan</label><input id="a_cust" value="Operator A"></div><div><label for="a_mpe">MPE (± satuan alat)</label><input id="a_mpe" type="number" step="any" value="0.16"></div>
+<div><label for="a_usia">Usia alat (tahun)</label><input id="a_usia" type="number" step="any" value="2"></div><div><label for="a_jam">Pemakaian (jam/bulan)</label><input id="a_jam" type="number" value="150"></div>
+<div><label for="a_env">Indeks lingkungan (1–5)</label><input id="a_env" type="number" value="3"></div><div><label for="a_af">As-found terakhir</label><input id="a_af" type="number" step="any" value="0.1"></div>
+<div><label for="a_per">Periode kalibrasi terakhir (bulan)</label><input id="a_per" type="number" value="12"></div><div><label for="a_tgl">Tanggal kalibrasi terakhir</label><input id="a_tgl" type="date" value="2025-10-06"></div></div>
+<div class="fx" style="margin-top:12px"><button class="btn" id="addA">Simpan alat</button><span id="am"></span></div></div></section>
+<section id="lap"><div class="box"><h2 style="font-size:18px;margin-bottom:8px">Laporan per pelanggan</h2><div class="scroll"><table><thead><tr><th>Pelanggan</th><th>Jumlah alat</th><th>Terlambat</th><th>Dipercepat (&lt; 12 bln)</th><th>Rata-rata interval (bln)</th><th>Selisih vs 12 bln</th></tr></thead><tbody id="lt"></tbody></table></div></div>
+<div class="box"><h2 style="font-size:18px;margin-bottom:8px">Sebaran jatuh tempo 12 bulan ke depan</h2><p class="mut" style="margin:0 0 8px">Sebaran yang merata membantu perencanaan beban kerja teknisi.</p><div id="dist"></div></div></section>
+<section id="uji">
+<div class="box"><h2 style="font-size:18px">User Acceptance Testing (Likert 1–5)</h2><p class="mut">Isi bersama SUS di bawah, lalu klik Tambah responden. Butir keempat adalah validasi domain atas keluaran model.</p><div id="uat"></div></div>
+<div class="box"><h2 style="font-size:18px">System Usability Scale (Brooke, 1996)</h2>
+<p class="mut">Nilai 1 = sangat tidak setuju, 5 = sangat setuju. Skor: butir ganjil dikurangi 1, butir genap diubah menjadi 5 dikurangi nilai, dijumlah lalu dikali 2,5. Ambang rata-rata 68, sangat baik di atas 80 (Bangor dkk., 2008).</p>
+<div class="fx" style="margin-bottom:6px"><input id="rn" placeholder="Nama/peran responden (mis. Teknisi 1)" style="max-width:300px"></div>
+<div id="qs"></div>
+<div class="fx" style="margin-top:12px"><button class="btn" id="addR">Tambah responden</button><span id="cur" class="mut"></span></div></div>
+<div class="box"><h2 style="font-size:18px;margin-bottom:8px">Rekap responden</h2><div class="scroll"><table><thead><tr><th>Responden</th><th>Skor SUS</th><th>Kategori</th><th>Rata-rata UAT</th><th>Kewajaran rekomendasi</th></tr></thead><tbody id="rt"><tr><td colspan="3" class="mut">Belum ada responden.</td></tr></tbody></table></div><p id="avg" style="font-weight:600"></p></div>
+<div class="box"><h2 style="font-size:18px;margin-bottom:6px">Black Box Testing</h2>
+<p class="mut" style="margin:0 0 8px">Isi hasil diperoleh dan pilih status tiap kasus. Rekap persentase keberhasilan dihitung otomatis.</p><div id="bb"></div><p id="bbp" style="font-weight:600"></p></div>
+</section>
+
+<section id="tentang">
+<div class="box"><h2 style="font-size:18px;margin-bottom:6px">Status data</h2>
+<p>Semua alat, pelanggan, dan nilai drift di sistem ini dinyatakan sebagai <b>data sintetis</b>, dibangkitkan dari model degradasi metrologi (Bab III.B). Hasil di sini menunjukkan kemampuan pendekatan memulihkan pola degradasi yang dimodelkan, bukan kinerja pada riwayat kalibrasi aktual pelanggan.</p></div>
+<div class="box"><h2 style="font-size:18px;margin-bottom:6px">Fitur dan target</h2><ul>
+<li><b>Laju drift per bulan</b> = |as-found − as-left siklus sebelumnya| ÷ lama periode.</li>
+<li><b>Rasio pemanfaatan toleransi</b> = |simpangan| ÷ batas kesalahan maksimum (MPE).</li>
+<li><b>Intensitas pemakaian ternormalisasi</b> = jam per bulan ÷ 400 (maks 1).</li>
+<li><b>Indeks keparahan lingkungan</b> = indeks ÷ 5.</li>
+<li><b>Target</b>: bulan sampai akumulasi drift mencapai 70% MPE (margin keamanan), dibulatkan, dibatasi 3–36 bulan.</li></ul></div>
+<div class="box"><h2 style="font-size:18px;margin-bottom:6px">Pembagian data dan pelatihan ulang</h2><p>Dataset menyediakan kolom <code>split</code> (80% latih, 20% uji, berstrata jenis alat dan dikelompokkan per alat) dan <code>fold_cv</code> (lima lipatan pada data latih), sehingga ketiga algoritma dievaluasi pada pembagian yang identik. Model terpilih disimpan sebagai artefak dan dilayani lewat REST API. Pelatihan ulang dijalankan bila data kalibrasi baru sudah terkumpul memadai (Bab III.C.6).</p></div>
+<div class="box"><h2 style="font-size:18px;margin-bottom:6px">Mesin prediksi di halaman ini</h2>
+<p>Halaman ini memakai fungsi proyeksi degradasi sebagai pengganti sementara layanan REST API prediksi. Fungsi <code>prediksi()</code> di kode adalah titik sambung: pada sistem penuh, fungsi itu memanggil model terbaik (Linear Regression, Random Forest, atau XGBoost) yang disajikan lewat REST API.</p></div>
+<div class="box"><h2 style="font-size:18px;margin-bottom:6px">Perbandingan model (Bab III.E)</h2>
+<div class="scroll"><table><thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>MAPE</th><th>R²</th></tr></thead><tbody>
+<tr><td>Garis dasar tetap 12 bulan</td><td>11.11</td><td>13.68</td><td>73.6%</td><td>-0.417</td></tr>
+<tr><td>Linear Regression</td><td>3.86</td><td>4.80</td><td>25.2%</td><td>0.825</td></tr>
+<tr><td>Random Forest Regression</td><td>2.49</td><td>3.45</td><td>16.8%</td><td>0.910</td></tr>
+<tr><td>XGBoost Regression</td><td>2.44</td><td>3.38</td><td>16.3%</td><td>0.913</td></tr></tbody></table></div>
+<p class="mut">Metrik pada 640 baris data uji (120 alat), dari <code>train.py</code> dengan CV 5 lipatan dan 12 iterasi pencarian. Data SINTETIS: angka menunjukkan pola degradasi yang dimodelkan berhasil dipulihkan, bukan kinerja pada kalibrasi nyata. XGBoost dan Random Forest nyaris sama; XGBoost terpilih karena CV MAE terkecil.</p></div>
+</section>
+</main>
+<script>
+const TODAY=new Date(2026,9,6);
+const $=s=>document.querySelector(s);
+const addM=(d,m)=>{const x=new Date(d);x.setMonth(x.getMonth()+m);return x};
+const fmt=d=>d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+let A=[ // id,nama,jenis,pelanggan,MPE,usiaThn,jamBln,env,asFoundTerakhir,drift per bulan sudah dihitung dari data, bulan sejak kal, siklus
+["TM-001","Timbangan analitik 220 g","Massa","PT Sinar Pangan",0.001,4,380,4,0.0009,0.0000,12,5,14],
+["TM-014","Timbangan lantai 300 kg","Massa","PT Baja Nusantara",0.1,7,300,5,0.12,0.0,12,8,10],
+["TS-007","Termometer digital","Suhu","RS Medika Utama",0.5,3,60,2,0.1,0,12,3,3],
+["TK-022","Pressure gauge 0–10 bar","Tekanan","PT Kimia Prima",0.1,9,240,5,0.09,0,12,9,11],
+["TK-031","Pressure gauge 0–6 bar (cadangan)","Tekanan","PT Sinar Pangan",0.06,2,15,2,0.004,0,12,1,2],
+["LS-003","Multimeter 6½ digit","Listrik","Lab Elektro Cikarang",0.005,5,120,3,0.0012,0,12,4,8],
+["TS-019","Thermohygrometer","Suhu","PT Sinar Pangan",0.3,6,500,4,0.16,0,12,6,5],
+["TM-040","Timbangan presisi 6 kg","Massa","Apotek Sehat",0.01,1,90,2,0.001,0,12,1,1]
+].map(r=>({id:r[0],nama:r[1],jenis:r[2],cust:r[3],mpe:r[4],usia:r[5],jam:r[6],env:r[7],af:r[8],al:0,per:r[10],sik:r[11],lastMonthsAgo:r[12]}));
+A.forEach(a=>{a.last=addM(TODAY,-a.lastMonthsAgo)});
+function prediksi(a){ // pengganti REST API model regresi
+ const drift=Math.abs(a.af-a.al)/a.per, ratio=Math.abs(a.af-a.al)/a.mpe;
+ const use=Math.min(a.jam/400,1), env=a.env/5;
+ const faktor=1+0.4*use+0.2*(a.env-1)/4+0.02*Math.min(a.sik,10);
+ const rate=drift*faktor;
+ let iv=rate<=0?36:Math.round(0.7*a.mpe/rate);
+ iv=Math.max(3,Math.min(36,iv));
+ return{drift,ratio,use,env,faktor,rate,iv,luar:Math.abs(a.af-a.al)>a.mpe};
+}
+function stat(a,p){
+ const due=addM(a.last,p.iv),days=Math.round((due-TODAY)/864e5);
+ let k=days<0?["Terlambat","s-bad"]:days<=30?["Segera","s-soon"]:days<=90?["Perhatian","s-warn"]:["Aman","s-ok"];
+ return{due,days,label:k[0],cls:k[1]};
+}
+function alasan(a,p){
+ const L=[];
+ if(p.luar)L.push("Simpangan as-found melewati batas kesalahan maksimum: alat sempat bekerja di luar toleransi, sehingga interval dipersingkat.");
+ L.push(`Laju drift tercatat ${p.drift.toExponential(2)} per bulan (${(p.ratio*100).toFixed(0)}% MPE terpakai dalam ${a.per} bulan).`);
+ if(p.use>=0.6)L.push(`Intensitas pemakaian tinggi (${a.jam} jam/bulan) mempercepat proyeksi drift.`);
+ else if(p.use<=0.2)L.push(`Intensitas pemakaian rendah (${a.jam} jam/bulan) sehingga proyeksi drift lebih lambat.`);
+ if(a.env>=4)L.push(`Lingkungan operasi berat (indeks ${a.env}/5) menambah laju degradasi.`);
+ if(a.sik>=6)L.push(`${a.sik} siklus kalibrasi telah dilalui; cadangan penyetelan komponen menipis.`);
+ L.push(p.iv<12?`Rekomendasi ${p.iv} bulan, lebih cepat dari praktik 12 bulan.`:p.iv>12?`Rekomendasi ${p.iv} bulan, lebih lambat dari 12 bulan karena alat stabil.`:"Rekomendasi sama dengan praktik 12 bulan.");
+ return L;
+}
+function peringatan(a,p,s){
+ let t;
+ if(p.luar)t="Perlu dikalibrasi lebih cepat karena simpangan as-found melewati batas toleransi";
+ else if(p.iv<12){const w=p.use>=0.6?"intensitas pemakaian tinggi":a.env>=4?"lingkungan operasi berat":p.ratio>=0.5?"laju drift tinggi":"akumulasi drift dan siklus kalibrasi";t="Perlu dikalibrasi lebih cepat karena "+w}
+ else if(p.iv>12)t="Dapat dijadwalkan lebih lama karena alat stabil dan pemakaian rendah";
+ else t="Sesuai jadwal umum 12 bulan";
+ if(s.days<0)t=`Terlambat ${-s.days} hari. `+t;else if(s.days<=30)t=`Jatuh tempo ${s.days} hari lagi. `+t;
+ return t;
+}
+const CV={"s-bad":"--bad","s-soon":"--soon","s-warn":"--warn","s-ok":"--ok"};
+function lapor(rows){
+ const g={};rows.forEach(r=>{(g[r.a.cust]=g[r.a.cust]||[]).push(r)});
+ $("#lt").innerHTML=Object.entries(g).map(([c,v])=>{const av=v.reduce((t,r)=>t+r.p.iv,0)/v.length,tl=v.filter(r=>r.s.label==="Terlambat").length,cp=v.filter(r=>r.p.iv<12).length;
+ return `<tr><td>${c}</td><td>${v.length}</td><td>${tl}</td><td>${cp}</td><td>${av.toFixed(1)}</td><td>${(av-12>0?"+":"")+(av-12).toFixed(1)}</td></tr>`}).join("");
+ const b=Array(13).fill(0);rows.forEach(r=>{b[Math.max(0,Math.min(12,Math.round((r.s.due-TODAY)/2629800000)))]++});
+ const mx=Math.max(...b,1);
+ $("#dist").innerHTML=b.map((n,i)=>{const l=i==0?"Sekarang atau terlambat":i==12?"12 bulan atau lebih":addM(TODAY,i).toLocaleDateString("id-ID",{month:"short",year:"numeric"});return `<div class="mut">${l}: ${n} alat</div><div class="bar"><i style="width:${n/mx*100}%"></i></div>`}).join("")}
+$("#addA").onclick=()=>{const g=i=>$("#a_"+i).value.trim(),m=$("#am");
+ const o={id:g("id").toUpperCase(),nama:g("nama"),jenis:g("jenis"),cust:g("cust"),mpe:+g("mpe"),usia:+g("usia"),jam:+g("jam"),env:+g("env"),af:Math.abs(+g("af")),al:0,per:+g("per"),sik:1,last:new Date(g("tgl"))};
+ if(!o.id||!o.nama||!o.cust||!(o.mpe>0)||!(o.jam>=0)||!(o.per>=1)||!(o.env>=1&&o.env<=5)||isNaN(o.last)||isNaN(o.usia)||isNaN(o.af)){m.innerHTML='<span class="b s-bad">Lengkapi semua kolom dengan nilai valid (MPE &gt; 0, indeks lingkungan 1–5, periode ≥ 1).</span>';return}
+ if(A.some(x=>x.id===o.id)){m.innerHTML='<span class="b s-bad">ID alat sudah terdaftar.</span>';return}
+ A.push(o);render();m.innerHTML='<span class="b s-ok">Alat ditambahkan. Jadwal diperbarui.</span>'};
+function render(){
+ const rows=A.map(a=>{const p=prediksi(a);return{a,p,s:stat(a,p)}}).sort((x,y)=>x.s.days-y.s.days);
+ const n=k=>rows.filter(r=>r.s.label===k).length, avg=rows.reduce((t,r)=>t+r.p.iv,0)/rows.length;
+ $("#stats").innerHTML=[[rows.length,"Total alat"],[n("Terlambat"),"Terlambat"],[n("Segera"),"Jatuh tempo ≤ 30 hari"],[avg.toFixed(1)+" bln","Rata-rata interval adaptif (baku: 12)"]].map(x=>`<div class="stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+ const al=rows.filter(r=>r.s.label!=="Aman"||r.p.iv<12).slice(0,5);
+ $("#al").innerHTML=al.length?`<div class="box"><h2 style="font-size:18px">Peringatan status alat (${al.length})</h2>`+al.map(r=>`<div class="alr" style="--c:var(${CV[r.s.cls]})"><b>${r.a.id} · ${r.a.nama}</b><br>${peringatan(r.a,r.p,r.s)}. Jatuh tempo ${fmt(r.s.due)}.</div>`).join("")+"</div>":"";
+ $("#tb").innerHTML=rows.map(r=>`<tr class="row" data-id="${r.a.id}"><td><b>${r.a.id}</b> ${r.a.nama}</td><td>${r.a.cust}</td><td>${r.p.iv} bulan</td><td>${fmt(r.s.due)}</td><td>${r.s.days}</td><td><span class="b ${r.s.cls}">${r.s.label}</span></td><td style="white-space:normal;min-width:280px">${peringatan(r.a,r.p,r.s)}</td></tr>`).join("");
+ lapor(rows);$("#f_id").innerHTML=A.map(a=>`<option value="${a.id}">${a.id} – ${a.nama}</option>`).join("");
+}
+function detail(id){
+ const a=A.find(x=>x.id==id),p=prediksi(a),s=stat(a,p),d=$("#det");d.hidden=false;
+ const bar=(l,v)=>`<div class="mut">${l}: ${(v*100).toFixed(0)}%</div><div class="bar"><i style="width:${Math.min(v,1)*100}%"></i></div>`;
+ d.innerHTML=`<h2 style="font-size:18px">${a.id} – ${a.nama}</h2><p class="mut">${a.jenis} · MPE ±${a.mpe} · usia ${a.usia} th · kalibrasi terakhir ${fmt(a.last)}</p>
+ <div class="fx" style="align-items:flex-end"><span class="big">${p.iv}</span><span style="padding-bottom:10px">bulan interval adaptif · jatuh tempo ${fmt(s.due)}</span></div>
+ <div class="grid" style="margin:10px 0"><div>${bar("Pemanfaatan toleransi",p.ratio)}${bar("Intensitas pemakaian",p.use)}</div><div>${bar("Keparahan lingkungan",p.env)}${bar("Faktor percepatan (÷2)",(p.faktor-1)/1.0)}</div></div>
+ <h3 style="font-size:15px">Mengapa rekomendasi ini?</h3><ul>${alasan(a,p).map(x=>`<li>${x}</li>`).join("")}</ul>`;
+ d.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("#tb").onclick=e=>{const r=e.target.closest("tr");if(r)detail(r.dataset.id)};
+$("#tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ document.querySelectorAll("#tabs button").forEach(x=>x.setAttribute("aria-selected",x==b));
+ document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==b.dataset.t))};
+let pend=null;
+$("#hit").onclick=()=>{
+ const a={...A.find(x=>x.id==$("#f_id").value)};
+ a.af=Math.abs(+$("#f_af").value);a.al=Math.abs(+$("#f_al").value);a.per=Math.max(1,+$("#f_per").value);a.jam=Math.max(0,+$("#f_hr").value);a.env=Math.min(5,Math.max(1,+$("#f_env").value));
+ if([a.af,a.al,a.per,a.jam,a.env].some(isNaN)){$("#res").innerHTML='<p class="s-bad b">Isi semua kolom dengan angka.</p>';return}
+ const p=prediksi(a),s=stat({...a,last:TODAY},p);pend={a,p};
+ $("#res").innerHTML=`<div class="fx" style="align-items:flex-end"><span class="big">${p.iv}</span><span style="padding-bottom:10px">bulan · kalibrasi berikutnya ${fmt(s.due)}</span></div>
+ <p class="mut">Dibanding praktik 12 bulan: ${p.iv-12>0?"+":""}${p.iv-12} bulan.${p.luar?' <span class="b s-bad">As-found di luar toleransi</span>':""}</p><ul>${alasan(a,p).map(x=>`<li>${x}</li>`).join("")}</ul>`;
+ $("#sv").hidden=false};
+$("#sv").onclick=()=>{
+ const i=A.findIndex(x=>x.id==pend.a.id);
+ A[i]={...pend.a,af:pend.a.af,al:pend.a.al,sik:A[i].sik+1,last:TODAY};
+ render();$("#sv").hidden=true;$("#res").innerHTML='<span class="b s-ok">Siklus kalibrasi disimpan. Jadwal diperbarui.</span>'};
+// SUS
+const SUSQ=["Saya akan sering menggunakan sistem ini","Sistem ini terasa terlalu rumit","Sistem ini mudah digunakan","Saya butuh bantuan teknis untuk memakai sistem ini","Fungsi-fungsi sistem terpadu dengan baik","Terlalu banyak ketidakkonsistenan pada sistem ini","Kebanyakan orang akan cepat belajar sistem ini","Sistem ini sangat merepotkan","Saya merasa percaya diri memakai sistem ini","Saya perlu banyak belajar sebelum memakai sistem ini"];
+$("#qs").innerHTML=SUSQ.map((q,i)=>`<div class="q"><span>${i+1}. ${q}</span><select aria-label="Butir ${i+1}">${[1,2,3,4,5].map(v=>`<option ${v==3?"selected":""}>${v}</option>`).join("")}</select></div>`).join("");
+const UATQ=["Fungsi sistem sudah lengkap untuk tugas harian saya","Sistem mudah dioperasikan","Jadwal dan peringatan disajikan dengan jelas","Rekomendasi interval yang ditampilkan masuk akal menurut pengalaman teknis saya"];
+$("#uat").innerHTML=UATQ.map((q,i)=>`<div class="q"><span>${i+1}. ${q}</span><select aria-label="UAT ${i+1}">${[1,2,3,4,5].map(v=>`<option ${v==4?"selected":""}>${v}</option>`).join("")}</select></div>`).join("");
+const sus=[];
+const kat=s=>s>80?"Sangat baik":s>68?"Di atas rata-rata":"Di bawah rata-rata (≤ 68)";
+function skor(){return [...document.querySelectorAll("#qs select")].reduce((t,s,i)=>t+(i%2==0?+s.value-1:5-+s.value),0)*2.5}
+$("#qs").onchange=()=>{$("#cur").textContent="Skor sementara: "+skor()};
+$("#addR").onclick=()=>{const s=skor();sus.push([$("#rn").value||"Responden "+(sus.length+1),s,[...document.querySelectorAll("#uat select")].map(x=>+x.value)]);$("#rn").value="";
+ $("#rt").innerHTML=sus.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${kat(r[1])}</td><td>${(r[2].reduce((a,b)=>a+b,0)/4).toFixed(2)}</td><td>${r[2][3]}</td></tr>`).join("");
+ const m=sus.reduce((t,r)=>t+r[1],0)/sus.length;$("#avg").textContent=`Rata-rata SUS (${sus.length} responden): ${m.toFixed(2)} – ${kat(m)} · UAT rata-rata ${(sus.reduce((t,r)=>t+r[2].reduce((a,b)=>a+b,0)/4,0)/sus.length).toFixed(2)} dari 5, kewajaran rekomendasi ${(sus.reduce((t,r)=>t+r[2][3],0)/sus.length).toFixed(2)}`};
+const BB=[["Daftar alat valid","Semua kolom terisi benar","Alat masuk daftar dan jadwal"],["Daftar alat dengan ID kembar","ID sudah ada","Ditolak dengan pesan galat"],["Catat kalibrasi valid","as-found 0,4; as-left 0,05; 12 bln; 200 jam; indeks 3","Rekomendasi interval muncul"],["Catat kalibrasi tidak valid","Kolom kosong atau huruf","Pesan galat, tidak tersimpan"],["Pemanggilan layanan prediksi","Simpan siklus baru","Jadwal alat diperbarui"],["Jadwal dinamis","Buka halaman jadwal","Terurut menurut jatuh tempo"],["Peringatan status","Alat dengan intensitas tinggi","Muncul peringatan dikalibrasi lebih cepat"],["Login salah 3 kali","Kata sandi salah","Login terkunci 30 detik"],["Hak akses peran","Masuk sebagai staf administrasi","Menu Catat kalibrasi tersembunyi"]];
+$("#bb").innerHTML='<div class="scroll"><table><thead><tr><th>#</th><th>Skenario</th><th>Data masukan</th><th>Hasil diharapkan</th><th>Hasil diperoleh</th><th>Status</th></tr></thead><tbody>'+BB.map((b,i)=>`<tr><td>${i+1}</td><td>${b[0]}</td><td>${b[1]}</td><td>${b[2]}</td><td><input style="min-width:170px" aria-label="Hasil diperoleh ${i+1}"></td><td><select aria-label="Status ${i+1}"><option>Belum diuji</option><option>Lulus</option><option>Gagal</option></select></td></tr>`).join("")+'</tbody></table></div>';
+$("#bb").onchange=()=>{const v=[...document.querySelectorAll("#bb select")].map(x=>x.value),c=v.filter(x=>x==="Lulus").length;$("#bbp").textContent=`Lulus ${c} dari ${BB.length} kasus (${(c/BB.length*100).toFixed(0)}%), gagal ${v.filter(x=>x==="Gagal").length}, belum diuji ${v.filter(x=>x==="Belum diuji").length}`};
+// Autentikasi & hak akses (simulasi sisi klien)
+const USERS={
+ teknisi:{p:"teknisi123",n:"Budi Santoso",r:"Teknisi kalibrasi",t:["dash","inp","lap","tentang"]},
+ penyelia:{p:"penyelia123",n:"Rina Wijaya",r:"Penyelia laboratorium",t:["dash","inp","alat","lap","uji","tentang"]},
+ admin:{p:"admin123",n:"Dewi Lestari",r:"Staf administrasi",t:["dash","alat","lap","uji","tentang"]}};
+let fails=0,lockUntil=0;
+const gate=on=>{["header","nav","main"].forEach(s=>$(s).hidden=!on);$("#login").hidden=on};
+function enter(u){
+ const d=USERS[u];try{sessionStorage.setItem("u",u)}catch(e){}
+ $("#who").textContent=d.n+" · "+d.r;
+ document.querySelectorAll("#tabs button").forEach(b=>b.hidden=!d.t.includes(b.dataset.t));
+ gate(true);$('#tabs button[data-t="dash"]').click();$("#det").hidden=true;
+}
+$("#lf").onsubmit=e=>{
+ e.preventDefault();const err=$("#le"),u=$("#lu").value.trim().toLowerCase(),p=$("#lp").value;
+ const wait=Math.ceil((lockUntil-Date.now())/1000);
+ if(wait>0){err.textContent=`Terlalu banyak percobaan. Coba lagi dalam ${wait} detik.`;return}
+ if(USERS[u]&&USERS[u].p===p){fails=0;err.textContent="";$("#lp").value="";enter(u)}
+ else{fails++;err.textContent="Nama pengguna atau kata sandi salah.";
+  if(fails>=3){lockUntil=Date.now()+30000;fails=0;err.textContent="Tiga kali gagal. Login dikunci 30 detik."}}
+};
+document.querySelector(".demo").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ $("#lu").value=b.dataset.u;$("#lp").value=USERS[b.dataset.u].p};
+$("#out").onclick=()=>{try{sessionStorage.removeItem("u")}catch(e){}
+ pend=null;$("#res").innerHTML="";$("#sv").hidden=true;$("#lu").value="";$("#le").textContent="";gate(false)};
+let saved=null;try{saved=sessionStorage.getItem("u")}catch(e){}
+render();
+if(saved&&USERS[saved])enter(saved);else gate(false);
+</script></body></html>

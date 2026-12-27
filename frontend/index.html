@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aplikasi Kalibrasi Adaptif - PT Royal Eagle Asia</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f2f6f4;--card:#ffffff;--surf:#f8fbf9;--ink:#13241d;--mut:#4f625a;--line:#d4dfd9;
+  --acc:#0e7a45;--acc2:#0b5e35;--accbg:#dff2e6;--accink:#0b5630;
+  --ok:#166534;--okbg:#dcfce7;--warn:#854d0e;--warnbg:#fef3c7;
+  --soon:#9a3412;--soonbg:#ffedd5;--bad:#991b1b;--badbg:#fee2e2;
+  --sh:0 2px 10px rgba(15,38,28,.06);--r:10px;
+}
+:root[data-theme="dark"]{
+  --bg:#0e1715;--card:#15221f;--surf:#1a2b27;--ink:#e7f0ec;--mut:#9bb0a7;--line:#283b36;
+  --acc:#4ade80;--acc2:#22c55e;--accbg:#163828;--accink:#bbf7d0;
+  --ok:#86efac;--okbg:#153624;--warn:#fde047;--warnbg:#3b2f0f;
+  --soon:#fdba74;--soonbg:#42230f;--bad:#fca5a5;--badbg:#451818;
+  --sh:0 2px 14px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0;font-family:Georgia,"Times New Roman",serif;line-height:1.25}
+h1{font-size:23px}h2{font-size:18px;margin-bottom:8px}h3{font-size:15.5px;margin:10px 0 6px}
+.mut{color:var(--mut);font-size:13.5px}
+code{font-family:Consolas,ui-monospace,monospace;font-size:13px;background:var(--accbg);color:var(--accink);padding:1px 6px;border-radius:5px}
+a[href],button,select,summary,label[for]{cursor:pointer}
+button:disabled,input:disabled,select:disabled{cursor:not-allowed;opacity:.65}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2.5px solid var(--acc);outline-offset:2px}
+
+header,nav,main{max-width:1160px;margin:auto;padding:12px 16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:46px;height:46px;display:block;flex:none}
+.hdr-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.who-pill{background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:8px;font-size:13.5px;font-weight:600}
+
+nav{display:flex;gap:6px;overflow-x:auto;border-bottom:1.5px solid var(--line);padding-bottom:0;margin-bottom:6px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:11px 14px;min-height:44px;font:600 14px system-ui,sans-serif;color:var(--mut);white-space:nowrap;border-radius:6px 6px 0 0;transition:color .15s,background .15s}
+nav button:hover{color:var(--ink);background:var(--surf)}
+nav button.on{color:var(--accink);border-color:var(--acc);background:var(--card)}
+
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px;box-shadow:var(--sh)}
+.box-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:700;background:var(--surf);white-space:nowrap}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--accbg)}
+
+.b{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.s-Aman,.s-Stabil{background:var(--okbg);color:var(--ok)}.s-Perhatian,.s-Waspada{background:var(--warnbg);color:var(--warn)}
+.s-Segera{background:var(--soonbg);color:var(--soon)}.s-Terlambat,.s-Kritis{background:var(--badbg);color:var(--bad)}
+.s-Info,.s-Normal{background:var(--accbg);color:var(--accink)}
+.diag-item{background:var(--surf);border:1.5px solid var(--line);border-radius:9px;padding:12px 14px;margin-bottom:10px;transition:border-color .15s}
+.diag-item:hover{border-color:var(--acc)}
+.diag-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;cursor:pointer}
+.diag-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.diag-body{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.fbar-row{margin:7px 0}
+.fbar-lbl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.fbar-track{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.fbar-fill{height:100%;background:var(--acc);border-radius:6px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:13px 15px;text-align:left;box-shadow:var(--sh);transition:border-color .15s,transform .15s}
+.kpi:hover{border-color:var(--acc);transform:translateY(-1px)}
+.kpi.on{border-color:var(--acc);background:var(--accbg)}
+.kpi b{display:block;font:700 28px Georgia,serif;line-height:1.1;margin-bottom:4px;color:var(--ink)}
+.kpi span{font-size:13px;font-weight:600;color:var(--mut)}
+
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid-2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:4px;color:var(--ink)}
+input,select{width:100%;min-height:44px;padding:9px 11px;border:1.5px solid var(--line);border-radius:7px;background:var(--surf);color:var(--ink);font:inherit}
+input:focus,select:focus{border-color:var(--acc);background:var(--card)}
+input[readonly]{background:var(--accbg);color:var(--accink);font-weight:600;border-style:dashed}
+.hint{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.35}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;background:var(--acc);color:#fff;border:0;border-radius:7px;padding:9px 16px;font:600 14px system-ui,sans-serif;transition:background .15s}
+:root[data-theme="dark"] .btn{color:#062313}
+.btn:hover{background:var(--acc2)}
+.btn.alt{background:var(--accbg);color:var(--accink);border:1px solid var(--line)}
+.btn.alt:hover{border-color:var(--acc)}
+.btn.sm{min-height:36px;padding:6px 11px;font-size:13px}
+.btn.danger{background:var(--badbg);color:var(--bad);border:1px solid transparent}
+.btn.danger:hover{border-color:var(--bad)}
+
+.alr{background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:7px;padding:10px 13px;margin:7px 0}
+.info-strip{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.info-strip div span{display:block;font-size:12px;color:var(--mut)}
+.info-strip div b{font-size:14.5px;color:var(--ink)}
+.big{font:700 40px Georgia,serif;color:var(--acc)}
+.fx{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+ul{padding-left:20px;margin:6px 0}
+
+/* Progress bar for 30 respondents target */
+.prog-wrap{background:var(--line);height:12px;border-radius:999px;overflow:hidden;margin:8px 0}
+.prog-fill{height:100%;background:var(--acc);transition:width .3s ease}
+
+/* Login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.lg{width:100%;max-width:420px}
+.err{color:var(--bad);font-weight:700;min-height:22px;margin:8px 0}
+.demo-box{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.demo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.demo-btn{min-height:44px;padding:8px 6px;border:1.5px solid var(--line);border-radius:7px;background:var(--surf);color:var(--ink);font:600 13px system-ui,sans-serif;text-align:center}
+.demo-btn:hover{border-color:var(--acc);background:var(--accbg);color:var(--accink)}
+.demo-btn small{display:block;font-weight:400;font-size:11.5px;color:var(--mut)}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:74px}
+.pw-tog{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:32px;padding:4px 9px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--mut);font-size:12px;font-weight:600}
+
+/* Questionnaire rows */
+.q{display:grid;grid-template-columns:1fr minmax(150px,220px);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:640px){
+  .q{grid-template-columns:1fr}
+  .demo-grid{grid-template-columns:1fr}
+  header{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="box lg" id="lf" novalidate>
+    <img src="/logo.svg" alt="Logo Metrologi" width="72" height="72" style="display:block;margin:0 auto 10px">
+    <h1 style="text-align:center">Aplikasi Kalibrasi Adaptif</h1>
+    <p class="mut" style="text-align:center;margin:4px 0 16px">PT Royal Eagle Asia · ILAC-G24 / OIML D 10</p>
+    <label for="u">Nama pengguna</label>
+    <input id="u" autocomplete="username" placeholder="Contoh: penyelia" required>
+    <label for="p" style="margin-top:12px">Kata sandi</label>
+    <div class="pw-wrap">
+      <input id="p" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required>
+      <button type="button" class="pw-tog" id="pw_tog" aria-label="Tampilkan atau sembunyikan kata sandi">Lihat</button>
+    </div>
+    <p class="err" id="le" role="alert"></p>
+    <button class="btn" type="submit" id="l_go" style="width:100%">Masuk ke Aplikasi</button>
+    <div class="demo-box">
+      <div class="mut">Isi cepat akun demo (untuk pengujian):</div>
+      <div class="demo-grid">
+        <button type="button" class="demo-btn" data-du="teknisi" data-dp="teknisi123">Teknisi<small>Catat kalibrasi</small></button>
+        <button type="button" class="demo-btn" data-du="penyelia" data-dp="penyelia123">Penyelia<small>Akses penuh</small></button>
+        <button type="button" class="demo-btn" data-du="admin" data-dp="admin123">Admin<small>Kelola alat</small></button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="brand">
+      <img src="/logo.svg" alt="Logo Metrologi" width="46" height="46">
+      <div>
+        <div class="mut">PT Royal Eagle Asia · Basis Data Relasional &amp; XGBoost Regression</div>
+        <h1>Aplikasi Kalibrasi Adaptif</h1>
+      </div>
+    </div>
+    <div class="hdr-act">
+      <span id="who" class="who-pill"></span>
+      <button type="button" class="btn alt sm" id="theme_btn" aria-label="Ganti tema terang atau gelap">Tema Gelap</button>
+      <button type="button" class="btn alt sm" id="out">Keluar</button>
+    </div>
+  </header>
+
+  <nav id="nav" role="tablist" aria-label="Menu utama"></nav>
+
+  <main>
+    <!-- TAB 1: JADWAL DINAMIS -->
+    <section id="v-jadwal">
+      <div class="kpis" id="kpis"></div>
+      <div id="al"></div>
+      <div class="box">
+        <div class="box-head">
+          <div>
+            <h2>Jadwal Kalibrasi Dinamis</h2>
+            <p class="mut" style="margin:2px 0 0">Rekomendasi interval membantu penjadwalan. Keputusan akhir ada pada personel berwenang (ILAC-G24 / OIML D 10).</p>
+          </div>
+          <button type="button" class="btn alt sm" id="j_refresh">Muat ulang</button>
+        </div>
+        <div class="fx" style="margin-bottom:12px">
+          <input id="jq" aria-label="Cari alat" placeholder="Cari ID alat, nama alat, atau unit/pelanggan..." style="max-width:360px">
+          <select id="js" aria-label="Saring status" style="max-width:200px">
+            <option value="">Semua status</option>
+            <option>Terlambat</option>
+            <option>Segera</option>
+            <option>Perhatian</option>
+            <option>Aman</option>
+          </select>
+          <button type="button" class="btn alt sm" id="jreset">Reset filter</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>Alat</th><th>Unit / Pelanggan</th><th>Interval Adaptif</th><th>Jatuh Tempo</th><th>Sisa Hari</th><th>Status</th><th>Peringatan</th></tr>
+            </thead>
+            <tbody id="tb"><tr><td colspan="7" class="mut">Memuat jadwal kalibrasi...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="box" id="det" hidden></div>
+    </section>
+
+    <!-- TAB 2: DETEKSI KONDISI ALAT -->
+    <section id="v-diag" hidden>
+      <div class="box" style="border-left:4px solid var(--acc);background:var(--surf)">
+        <b>Deteksi kondisi alat.</b> Ini adalah indikasi dari perhitungan laju drift, rasio toleransi, intensitas pemakaian, lingkungan, dan usia alat — <b>bukan diagnosis kerusakan fisik</b>. Keputusan akhir penetapan interval tetap berada pada personel berwenang (ILAC-G24 / OIML D 10).
+      </div>
+      <div class="kpis" id="dkpis"></div>
+      <div class="box">
+        <div class="box-head">
+          <div>
+            <h2>Kondisi per Alat Ukur</h2>
+            <p class="mut" style="margin:2px 0 0">Klik kartu alat untuk melihat rincian perhitungan, bukti angka, saran, pembanding ILAC-G24, dan grafik kendali as-found.</p>
+          </div>
+          <button type="button" class="btn alt sm" id="d_refresh">Muat ulang</button>
+        </div>
+        <div class="fx" style="margin-bottom:12px">
+          <input id="dq" aria-label="Cari kondisi alat" placeholder="Cari ID alat, nama alat, atau unit..." style="max-width:340px">
+          <select id="ds" aria-label="Filter kondisi alat" style="max-width:200px">
+            <option value="">Semua kondisi</option>
+            <option>Kritis</option>
+            <option>Waspada</option>
+            <option>Normal</option>
+            <option>Stabil</option>
+          </select>
+        </div>
+        <div id="dlist"><p class="mut">Memuat deteksi kondisi alat...</p></div>
+      </div>
+      <div class="box">
+        <h2>Tabel Ambang Aturan Deteksi Kondisi (12 Parameter)</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Parameter</th><th>Nilai Ambang</th><th>Satuan</th><th>Dasar Penetapan</th></tr></thead>
+            <tbody id="dambang"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CATAT KALIBRASI -->
+    <section id="v-catat" hidden>
+      <div class="box">
+        <h2>Catat Hasil Kalibrasi</h2>
+        <p class="mut" style="margin:0 0 12px">Pilih <b>ID Alat</b> dari daftar dropdown. Nama alat, jenis, unit/pelanggan, dan batas toleransi (MPE) otomatis terhubung dari tabel master alat.</p>
+        <div class="grid">
+          <div>
+            <label for="k_alat">ID Alat (Dropdown Terdaftar)</label>
+            <select id="k_alat"></select>
+          </div>
+          <div>
+            <label for="k_nama">Nama Alat (Otomatis Terhubung)</label>
+            <input id="k_nama" readonly placeholder="Otomatis terisi saat ID dipilih">
+          </div>
+          <div>
+            <label for="k_jenis_pel">Jenis &amp; Unit / Pelanggan</label>
+            <input id="k_jenis_pel" readonly>
+          </div>
+          <div>
+            <label for="k_mpe_disp">Batas Toleransi (MPE)</label>
+            <input id="k_mpe_disp" readonly>
+          </div>
+        </div>
+        <div class="info-strip" id="k_meta"></div>
+
+        <div class="grid">
+          <div>
+            <label for="k_tgl">Tanggal Kalibrasi</label>
+            <input id="k_tgl" type="date">
+          </div>
+          <div>
+            <label for="k_af">As-found (Simpangan Awal)</label>
+            <input id="k_af" type="number" step="any" min="0" placeholder="Contoh: 0.6">
+            <div class="hint" id="k_af_hint">Simpangan sebelum penyetelan.</div>
+          </div>
+          <div>
+            <label for="k_al">As-left (Simpangan Akhir)</label>
+            <input id="k_al" type="number" step="any" min="0" placeholder="Contoh: 0.1">
+            <div class="hint">Simpangan sesudah penyetelan/kalibrasi.</div>
+          </div>
+          <div>
+            <label for="k_per">Periode (bulan)</label>
+            <input id="k_per" type="number" min="1" max="120" placeholder="Kosong = hitung otomatis">
+            <div class="hint">Wajib diisi bila ini siklus pertama.</div>
+          </div>
+          <div>
+            <label for="k_jam">Jam Pakai / Bulan</label>
+            <input id="k_jam" type="number" min="0" max="744" placeholder="Kosong = ikuti data alat">
+          </div>
+          <div>
+            <label for="k_env">Indeks Lingkungan (1-5)</label>
+            <input id="k_env" type="number" min="1" max="5" placeholder="Kosong = ikuti data alat">
+            <div class="hint">1 = sangat ringan, 5 = sangat berat.</div>
+          </div>
+        </div>
+        <div class="fx" style="margin-top:14px">
+          <button type="button" class="btn" id="k_go">Simpan dan Hitung Rekomendasi</button>
+          <button type="button" class="btn alt" id="k_clear">Bersihkan isian</button>
+        </div>
+        <div id="k_res" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATA ALAT (DROPDOWN KATALOG + TABEL MASTER + RELASI DB) -->
+    <section id="v-alat" hidden>
+      <div class="box">
+        <h2>Pendaftaran Alat Baru (Terhubung ke Master Katalog)</h2>
+        <p class="mut" style="margin:0 0 12px">Pilih <b>ID Alat</b> dari dropdown master katalog. <b>Nama Alat</b>, jenis, rentang ukur, kelas akurasi, dan nilai MPE otomatis terisi agar bebas kesalahan ketik dan sinkron antar-tabel.</p>
+        <div class="grid" style="margin-bottom:12px">
+          <div>
+            <label for="a_fil_jenis">Saring Katalog menurut Jenis</label>
+            <select id="a_fil_jenis">
+              <option value="">Semua jenis alat</option>
+              <option>Tekanan</option>
+              <option>Suhu</option>
+              <option>Kelistrikan</option>
+              <option>Massa</option>
+            </select>
+          </div>
+          <div>
+            <label for="a_id">ID Alat (Dropdown Master Katalog)</label>
+            <select id="a_id"></select>
+            <div class="hint" id="a_kat_hint">Menampilkan ID katalog yang belum terdaftar.</div>
+          </div>
+          <div>
+            <label for="a_nama">Nama Alat (Otomatis dari Katalog)</label>
+            <input id="a_nama" readonly placeholder="Otomatis tampil saat ID dipilih">
+          </div>
+          <div>
+            <label for="a_pel_sel">Unit / Pelanggan</label>
+            <select id="a_pel_sel"></select>
+          </div>
+          <div id="a_pel_baru_wrap" hidden>
+            <label for="a_pel_baru">Nama Unit / Pelanggan Baru</label>
+            <input id="a_pel_baru" placeholder="Masukkan nama unit baru">
+          </div>
+        </div>
+
+        <div class="grid">
+          <div>
+            <label for="a_jenis">Jenis Alat</label>
+            <select id="a_jenis"><option>Tekanan</option><option>Suhu</option><option>Kelistrikan</option><option>Massa</option></select>
+          </div>
+          <div>
+            <label for="a_rg">Rentang Ukur</label>
+            <input id="a_rg" type="number" step="any">
+          </div>
+          <div>
+            <label for="a_sat">Satuan</label>
+            <input id="a_sat">
+          </div>
+          <div>
+            <label for="a_kl">Kelas Akurasi (% rentang)</label>
+            <input id="a_kl" type="number" step="any">
+          </div>
+          <div>
+            <label for="a_mpe_prev">MPE (Hitung Otomatis)</label>
+            <input id="a_mpe_prev" readonly>
+          </div>
+          <div>
+            <label for="a_th">Tahun Perolehan</label>
+            <input id="a_th" type="number">
+          </div>
+          <div>
+            <label for="a_env">Indeks Lingkungan (1-5)</label>
+            <input id="a_env" type="number" min="1" max="5" value="3">
+          </div>
+          <div>
+            <label for="a_jam">Jam Pakai / Bulan</label>
+            <input id="a_jam" type="number" min="0" max="744" value="150">
+          </div>
+        </div>
+        <div class="fx" style="margin-top:14px">
+          <button type="button" class="btn" id="a_go">Simpan Alat ke Daftar Aktif</button>
+          <span id="a_res" role="status"></span>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">
+          <div>
+            <h2>Tabel Master Data Alat Terdaftar</h2>
+            <p class="mut" style="margin:2px 0 0">Seluruh alat aktif terintegrasi dengan tabel <code>katalog_alat</code>, <code>pelanggan</code>, <code>siklus</code>, dan <code>rekomendasi</code>.</p>
+          </div>
+          <span id="alat_cnt" class="b s-Info"></span>
+        </div>
+        <div class="fx" style="margin-bottom:10px">
+          <input id="aq" aria-label="Cari alat terdaftar" placeholder="Cari ID, nama alat, atau unit..." style="max-width:320px">
+          <select id="aj" aria-label="Filter jenis alat terdaftar" style="max-width:190px">
+            <option value="">Semua jenis</option>
+            <option>Tekanan</option><option>Suhu</option><option>Kelistrikan</option><option>Massa</option>
+          </select>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>ID Alat</th><th>Nama Alat</th><th>Jenis</th><th>Unit / Pelanggan</th><th>Rentang</th><th>Kelas / MPE</th><th>Tahun</th><th>Siklus</th><th>Interval Terakhir</th></tr>
+            </thead>
+            <tbody id="alat_tb"><tr><td colspan="9" class="mut">Memuat data master alat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">
+          <div>
+            <h2>Struktur Basis Data &amp; Integritas Relasi</h2>
+            <p class="mut" style="margin:2px 0 0">Verifikasi langsung relasi antar-tabel dan pengecekan <code>PRAGMA foreign_key_check</code> pada SQLite.</p>
+          </div>
+          <span id="db_fk_badge" class="b s-Aman">Memeriksa...</span>
+        </div>
+        <div class="info-strip" id="db_counts"></div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Tabel Induk</th><th>Tabel Anak</th><th>Kardinalitas</th><th>Relasi Foreign Key</th></tr></thead>
+            <tbody id="db_rel_tb"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LAPORAN -->
+    <section id="v-lap" hidden>
+      <div class="box">
+        <h2>Laporan per Unit / Pelanggan</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Unit / Pelanggan</th><th>Jumlah Alat</th><th>Terlambat</th><th>Dipercepat</th><th>Rata-rata Interval</th></tr></thead>
+            <tbody id="lt"><tr><td colspan="5" class="mut">Memuat laporan...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="box">
+        <h2>Sebaran Jatuh Tempo per Bulan</h2>
+        <div id="dist"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: MODEL XGBOOST -->
+    <section id="v-model" hidden>
+      <div class="box">
+        <h2>Model Prediksi XGBoost Regression</h2>
+        <div id="mi"><p class="mut">Memuat informasi model XGBoost...</p></div>
+        <p id="rt"></p>
+      </div>
+      <div class="box" id="mfi_box" hidden>
+        <h2>Kontribusi Fitur (Feature Importance XGBoost)</h2>
+        <p class="mut" style="margin:0 0 10px">Proporsi kontribusi fitur masukan terhadap penurunan galat prediksi interval kalibrasi adaptif.</p>
+        <div id="mfi"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: PENGUJIAN UAT & SUS (PERSISTEN + TARGET 30 RESPONDEN) -->
+    <section id="v-uji" hidden>
+      <div class="box">
+        <div class="box-head">
+          <div>
+            <h2>Progres Pengujian Ulang UAT &amp; SUS (Target Minimal 30 Responden)</h2>
+            <p class="mut" style="margin:2px 0 0">Data responden tersimpan permanen di tabel SQLite <code>evaluasi_responden</code> dan dapat diekspor ke CSV untuk Bab IV &amp; V.</p>
+          </div>
+          <div class="fx">
+            <button type="button" class="btn alt sm" id="exp_csv">Unduh Rekap CSV</button>
+          </div>
+        </div>
+        <div id="eval_prog_txt" style="font-weight:700">Memuat data responden...</div>
+        <div class="prog-wrap"><div class="prog-fill" id="eval_prog_bar" style="width:0%"></div></div>
+        <div class="info-strip" id="eval_stats"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="box">
+          <h2>1. Identitas &amp; UAT (Skala Likert 1-5)</h2>
+          <p class="mut" style="margin:0 0 10px">1 = Sangat tidak setuju, 2 = Tidak setuju, 3 = Netral, 4 = Setuju, 5 = Sangat setuju.</p>
+          <div class="grid" style="margin-bottom:10px">
+            <div>
+              <label for="rn">Nama / Kode Responden</label>
+              <input id="rn" placeholder="Contoh: Responden 01 (Budi)">
+            </div>
+            <div>
+              <label for="rp">Peran / Latar Belakang</label>
+              <input id="rp" placeholder="Contoh: Teknisi / Mahasiswa TI">
+            </div>
+          </div>
+          <div id="uat"></div>
+        </div>
+
+        <div class="box">
+          <h2>2. System Usability Scale (Brooke, 1996)</h2>
+          <p class="mut" style="margin:0 0 10px">Ambang kelayakan rata-rata 68, kategori sangat baik di atas 80 (Bangor dkk., 2008).</p>
+          <div id="qs"></div>
+          <div class="fx" style="margin-top:14px;justify-content:space-between">
+            <span id="cur" style="font-weight:700;color:var(--accink)">Skor sementara SUS: 50</span>
+            <button type="button" class="btn" id="addR">Simpan Responden ke Basis Data</button>
+          </div>
+          <p id="eval_msg" class="mut" role="status" style="margin:8px 0 0"></p>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>Rekap Responden Tersimpan</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Responden</th><th>Peran</th><th>Skor SUS</th><th>Kategori SUS</th><th>Rata-rata UAT</th><th>Kewajaran Model</th><th>Waktu</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="srt"><tr><td colspan="9" class="mut">Belum ada responden tersimpan.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>Lembar Bantu Black Box Testing</h2>
+        <p class="mut" style="margin:0 0 8px">Pilih status tiap kasus untuk melihat rekap persentase keberhasilan otomatis.</p>
+        <div id="bb"></div>
+        <p id="bbp" style="font-weight:700;margin-top:8px"></p>
+      </div>
+    </section>
+
+    <!-- TAB 8: METODE & PENGOLAHAN DATA -->
+    <section id="v-tentang" hidden>
+      <div class="box">
+        <h2>Sumber Data, Pengolahan, dan Rekayasa Fitur (Feature Engineering)</h2>
+        <p>Aplikasi ini mengolah dataset berjumlah <b>3.268 baris siklus kalibrasi</b> dari <b>600 unit alat ukur</b> (4 kategori: Tekanan, Suhu, Kelistrikan, dan Massa) yang berbasis pada daftar komponen instrumen helikopter <b>Mi-17V-5 (HA-5159)</b> milik PT Royal Eagle Asia. Atribut dasar diolah melalui pembersihan data (<i>cleansing</i>), normalisasi terhadap batas toleransi (MPE), dan rekayasa fitur (<i>feature engineering</i>) menjadi <b>16 fitur masukan</b> (15 fitur numerik dan 1 fitur kategorik jenis alat). Atribut riwayat pengukuran yang belum tersusun dalam basis data terstruktur dilengkapi melalui pemodelan degradasi metrologi yang ditinjau kewajarannya bersama tenaga ahli perusahaan.</p>
+      </div>
+      <div class="box">
+        <h2>Ground Truth dan Fitur Utama Prediksi</h2>
+        <ul>
+          <li><b>Ground Truth Interval:</b> proyeksi waktu (bulan) hingga akumulasi drift mencapai batas aman <b>70% MPE</b> sebagai margin keamanan sesuai pedoman <b>ILAC-G24 / OIML D 10 (2022)</b>, dibulatkan ke bilangan bulat bulan dan dibatasi pada rentang <b>3–36 bulan</b>.</li>
+          <li><b>Laju drift ternormalisasi per bulan</b> = (as-found &minus; as-left siklus sebelumnya) &divide; (periode &times; MPE).</li>
+          <li><b>Rasio pemanfaatan toleransi</b> = as-found &divide; MPE.</li>
+          <li><b>Intensitas pemakaian ternormalisasi</b> = min(jam pakai per bulan &divide; 400, 1).</li>
+          <li><b>Indeks keparahan lingkungan</b> = indeks lingkungan &divide; 5.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h2>Pelatihan Model Tunggal XGBoost Regression dan Integrasi REST API</h2>
+        <p>Dataset dibagi secara konsisten menjadi <b>80% data latih</b> (480 alat, 2.628 baris) dan <b>20% data uji</b> (120 alat, 640 baris) dengan pengelompokan per identitas alat agar tidak terjadi kebocoran data. Penalaan hiperparameter <b>XGBoost Regression</b> menggunakan <i>RandomizedSearchCV</i> dengan <b>5-Fold Cross Validation</b> berbasis grup alat dan penghentian dini (<i>early stopping</i>). Model terbaik disimpan sebagai artefak <code>best_model.joblib</code> dan dilayani langsung oleh aplikasi web melalui FastAPI REST API (<code>/api/predict</code>, <code>/api/alat/{id}/kalibrasi</code>, <code>/docs</code>).</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+let T=sessionStorage.getItem("t"),ME=null,J=[],DIAG=null,ALAT=[],KATALOG=[],PEL=[],EVAL_DATA=null,ACTIVE_KPI="",ACTIVE_DKPI="",OPEN_DIAG="";
+
+// Theme toggle (Light/Dark)
+const savedTheme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
+function applyTheme(th){
+  document.documentElement.dataset.theme=th;
+  localStorage.setItem("theme",th);
+  if($("#theme_btn"))$("#theme_btn").textContent=th==="dark"?"Tema Terang":"Tema Gelap";
+}
+applyTheme(savedTheme);
+$("#theme_btn").onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+
+// Password visibility toggle & quick demo fill
+$("#pw_tog").onclick=()=>{const p=$("#p");const show=p.type==="password";p.type=show?"text":"password";$("#pw_tog").textContent=show?"Tutup":"Lihat"};
+document.querySelectorAll(".demo-btn").forEach(b=>b.onclick=()=>{$("#u").value=b.dataset.du;$("#p").value=b.dataset.dp;$("#le").textContent="";$("#l_go").focus()});
+
+async function api(p,o={}){
+  const r=await fetch("/api"+p,{...o,headers:{"Content-Type":"application/json",...(T?{Authorization:"Bearer "+T}:{})},body:o.body?JSON.stringify(o.body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:"Permintaan ditolak: periksa isian");
+  return j;
+}
+
+const VIEWS={
+  jadwal:["Jadwal dinamis",["teknisi","penyelia","admin"]],
+  diag:["Deteksi kondisi",["teknisi","penyelia","admin"]],
+  catat:["Catat kalibrasi",["teknisi","penyelia"]],
+  alat:["Data alat",["penyelia","admin"]],
+  lap:["Laporan",["teknisi","penyelia","admin"]],
+  model:["Model XGBoost",["teknisi","penyelia","admin"]],
+  uji:["Pengujian UAT & SUS",["penyelia","admin"]],
+  tentang:["Metode & Pengolahan Data",["teknisi","penyelia","admin"]]
+};
+const COL={Terlambat:"--bad",Segera:"--soon",Perhatian:"--warn",Aman:"--ok"};
+const ivLbl=iv=>iv<12?`Dipercepat (${iv-12} vs 12 bln)`:iv>12?`Dapat ditunda (+${iv-12} vs 12 bln)`:"Sesuai 12 bln";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function show(v,opts={}){
+  document.querySelectorAll("main > section").forEach(s=>s.hidden=s.id!=="v-"+v);
+  document.querySelectorAll("#nav button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("aria-selected",on?"true":"false")});
+  ({jadwal,diag:loadDiag,catat:()=>catat(opts.alatId),alat:loadAlatTab,lap,model,uji:loadEval}[v]||(()=>{}))();
+}
+
+async function enter(){
+  try{ME=await api("/me")}catch(e){T=null;sessionStorage.removeItem("t");return}
+  $("#login").hidden=true;$("#app").hidden=false;
+  $("#who").textContent=`${ME.nama} · ${ME.peran}`;
+  $("#nav").innerHTML=Object.entries(VIEWS).filter(([k,v])=>v[1].includes(ME.peran))
+    .map(([k,v])=>`<button type="button" role="tab" data-v="${k}" aria-selected="false">${v[0]}</button>`).join("");
+  show("jadwal");
+}
+$("#nav").onclick=e=>{const b=e.target.closest("button[data-v]");if(b)show(b.dataset.v)};
+$("#lf").onsubmit=async e=>{
+  e.preventDefault();
+  const u=$("#u").value.trim(),p=$("#p").value;
+  if(!u||!p){$("#le").textContent="Nama pengguna dan kata sandi wajib diisi.";return}
+  $("#l_go").disabled=true;$("#le").textContent="";
+  try{
+    const r=await api("/login",{method:"POST",body:{username:u,password:p}});
+    T=r.token;sessionStorage.setItem("t",T);$("#p").value="";await enter();
+  }catch(x){$("#le").textContent=x.message}
+  finally{$("#l_go").disabled=false}
+};
+$("#out").onclick=()=>{T=null;sessionStorage.removeItem("t");$("#app").hidden=true;$("#login").hidden=false;$("#u").focus()};
+
+// ---------- TAB 1: JADWAL DINAMIS ----------
+function renderKpis(){
+  const cnt={total:J.length,Terlambat:0,Segera:0,Perhatian:0,Aman:0};
+  J.forEach(x=>{if(cnt[x.status]!==undefined)cnt[x.status]++});
+  const items=[
+    ["","Total Alat Terjadwal",cnt.total],
+    ["Terlambat","Terlambat",cnt.Terlambat],
+    ["Segera","Segera (≤ 30 hari)",cnt.Segera],
+    ["Perhatian","Perhatian (31-90 hari)",cnt.Perhatian],
+    ["Aman","Aman (> 90 hari)",cnt.Aman]
+  ];
+  $("#kpis").innerHTML=items.map(([st,lbl,n])=>`<button type="button" class="kpi ${ACTIVE_KPI===st?"on":""}" data-st="${st}"><b>${n}</b><span>${lbl}</span></button>`).join("");
+}
+$("#kpis").onclick=e=>{
+  const b=e.target.closest(".kpi");if(!b)return;
+  ACTIVE_KPI=b.dataset.st;$("#js").value=ACTIVE_KPI;renderKpis();renderJadwal();
+};
+
+function renderJadwal(){
+  const q=($("#jq").value||"").trim().toLowerCase(),st=$("#js").value||"";
+  ACTIVE_KPI=st;renderKpis();
+  const rows=J.filter(x=>(!st||x.status===st)&&(!q||[x.alat_id,x.nama,x.pelanggan,x.jenis].some(s=>s.toLowerCase().includes(q))));
+  $("#tb").innerHTML=rows.length?rows.map(x=>`<tr class="row" data-id="${esc(x.alat_id)}" tabindex="0"><td><b>${esc(x.alat_id)}</b><div class="mut">${esc(x.nama)}</div></td><td>${esc(x.pelanggan)}</td><td><b>${x.interval_bln} bln</b><div class="mut">${ivLbl(x.interval_bln)}</div></td><td>${x.jatuh_tempo}</td><td>${x.sisa_hari} hari</td><td><span class="b s-${x.status}">${x.status}</span></td><td>${esc(x.peringatan)}</td></tr>`).join("")
+    :`<tr><td colspan="7" class="mut">Tidak ada alat yang cocok dengan filter.</td></tr>`;
+}
+
+async function jadwal(){
+  $("#tb").innerHTML=`<tr><td colspan="7" class="mut">Memuat jadwal kalibrasi...</td></tr>`;
+  try{
+    J=await api("/jadwal");
+    const al=J.filter(x=>x.status!=="Aman"||x.interval_bln<12).slice(0,4);
+    $("#al").innerHTML=al.length?`<div class="box"><h2>Peringatan Prioritas (${al.length})</h2>`+al.map(x=>`<div class="alr" style="--c:var(${COL[x.status]})"><b>${esc(x.alat_id)} · ${esc(x.nama)}</b> (${x.status})<br>${esc(x.peringatan)}. Jatuh tempo ${x.jatuh_tempo}.</div>`).join("")+"</div>":"";
+    renderJadwal();
+  }catch(e){$("#tb").innerHTML=`<tr><td colspan="7"><span class="b s-Terlambat">${esc(e.message)}</span></td></tr>`}
+}
+$("#jq").oninput=renderJadwal;
+$("#js").onchange=renderJadwal;
+$("#jreset").onclick=()=>{$("#jq").value="";$("#js").value="";renderJadwal()};
+$("#j_refresh").onclick=jadwal;
+
+function openDetail(id){
+  const x=J.find(i=>i.alat_id===id);if(!x)return;
+  const d=$("#det");d.hidden=false;
+  const canCatat=ME&&["teknisi","penyelia"].includes(ME.peran);
+  d.innerHTML=`<div class="box-head"><div><h2>${esc(x.alat_id)} · ${esc(x.nama)}</h2><p class="mut">Model: ${esc(x.model)} · siklus ke-${x.siklus_ke} · kalibrasi terakhir ${x.kalibrasi_terakhir} · unit: ${esc(x.pelanggan)}</p></div>${canCatat?`<button type="button" class="btn sm" id="det_catat">Catat Kalibrasi Alat Ini</button>`:""}</div>
+  <div><span class="big">${x.interval_bln}</span> bulan <span class="b s-Info">${ivLbl(x.interval_bln)}</span></div>
+  <h3>Mengapa rekomendasi ini?</h3><ul>${x.alasan.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>
+  <p class="mut" style="margin-top:8px">Keputusan akhir ada pada personel berwenang (ILAC-G24 / OIML D 10).</p>`;
+  if($("#det_catat"))$("#det_catat").onclick=()=>show("catat",{alatId:x.alat_id});
+  d.scrollIntoView({behavior:"smooth"});
+}
+$("#tb").onclick=e=>{const r=e.target.closest("tr[data-id]");if(r)openDetail(r.dataset.id)};
+$("#tb").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const r=e.target.closest("tr[data-id]");if(r){e.preventDefault();openDetail(r.dataset.id)}}};
+
+// ---------- TAB 2: CATAT KALIBRASI (DROPDOWN ID -> AUTO NAMA & SPEK) ----------
+function syncCatatAlat(){
+  const a=ALAT.find(x=>x.id===$("#k_alat").value);
+  if(!a){$("#k_nama").value="";$("#k_jenis_pel").value="";$("#k_mpe_disp").value="";$("#k_meta").innerHTML="";return}
+  $("#k_nama").value=a.nama;
+  $("#k_jenis_pel").value=`${a.jenis} · ${a.pelanggan}`;
+  $("#k_mpe_disp").value=`${a.mpe} ${a.satuan||""} (maks 10x: ${(a.mpe*10).toPrecision(4)})`.trim();
+  $("#k_meta").innerHTML=`<div><span>Rentang Ukur</span><b>${a.rentang_ukur} ${esc(a.satuan||"")}</b></div><div><span>Kelas Akurasi</span><b>${a.kelas_akurasi_pct}%</b></div><div><span>Default Jam Pakai</span><b>${a.jam_pakai_per_bln} jam/bln</b></div><div><span>Default Lingkungan</span><b>Indeks ${a.indeks_lingkungan} / 5</b></div><div><span>Siklus Tercatat</span><b>${a.jumlah_siklus} siklus${a.kalibrasi_terakhir?" (terakhir "+a.kalibrasi_terakhir+")":""}</b></div>`;
+  updateAfHint();
+}
+function updateAfHint(){
+  const a=ALAT.find(x=>x.id===$("#k_alat").value);
+  const v=$("#k_af").value;
+  if(!a||v===""){ $("#k_af_hint").textContent="Simpangan sebelum penyetelan.";return }
+  const ratio=(+v/a.mpe)*100;
+  const st=ratio>1000?"Melebihi batas 10x MPE (akan ditolak)":ratio>100?"Di luar toleransi (>100% MPE)":ratio>=70?"Mendekati batas toleransi":"Dalam batas aman toleransi";
+  $("#k_af_hint").textContent=`${ratio.toFixed(1)}% dari MPE (${st})`;
+}
+async function catat(preId){
+  try{
+    ALAT=await api("/alat");
+    $("#k_alat").innerHTML=ALAT.length?ALAT.map(x=>`<option value="${esc(x.id)}">${esc(x.id)}</option>`).join(""):`<option value="">Belum ada alat terdaftar</option>`;
+    if(preId&&ALAT.some(x=>x.id===preId))$("#k_alat").value=preId;
+    $("#k_tgl").value=new Date().toISOString().slice(0,10);
+    syncCatatAlat();
+  }catch(e){$("#k_res").innerHTML=`<span class="b s-Terlambat">${esc(e.message)}</span>`}
+}
+$("#k_alat").onchange=syncCatatAlat;
+$("#k_af").oninput=updateAfHint;
+$("#k_clear").onclick=()=>{$("#k_af").value="";$("#k_al").value="";$("#k_per").value="";$("#k_jam").value="";$("#k_env").value="";$("#k_res").innerHTML="";updateAfHint()};
+$("#k_go").onclick=async()=>{
+  const n=i=>$(i).value===""?undefined:+$(i).value;
+  if(!$("#k_alat").value){$("#k_res").innerHTML=`<span class="b s-Terlambat">Pilih ID alat terlebih dahulu.</span>`;return}
+  if($("#k_af").value===""||$("#k_al").value===""){$("#k_res").innerHTML=`<span class="b s-Terlambat">As-found dan as-left wajib diisi.</span>`;return}
+  $("#k_go").disabled=true;
+  try{
+    const r=await api(`/alat/${$("#k_alat").value}/kalibrasi`,{method:"POST",body:{tanggal:$("#k_tgl").value,as_found:+$("#k_af").value,as_left:+$("#k_al").value,periode_bln:n("#k_per"),jam_pakai_per_bln:n("#k_jam"),indeks_lingkungan:n("#k_env")}});
+    const d=r.diagnosis;
+    const diagHtml=d?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b>Deteksi kondisi:</b> <span class="b s-${esc(d.kondisi)}">${esc(d.kondisi)}</span>${d.temuan.length?`<ul>${d.temuan.map(t=>`<li><b>${esc(t.judul)}</b> (<span class="b s-${esc(t.tingkat)}">${esc(t.tingkat)}</span>): ${esc(t.bukti)} <span class="mut">${esc(t.saran)}</span></li>`).join("")}</ul>`:""}</div>`:"";
+    $("#k_res").innerHTML=`<div class="box" style="margin:0;border-color:var(--acc);background:var(--surf)"><div><span class="big">${r.interval_bln}</span> bulan · jatuh tempo <b>${r.jatuh_tempo}</b> <span class="b s-Aman">${ivLbl(r.interval_bln)}</span></div><p class="mut" style="margin:4px 0 8px">Alat: <b>${esc(r.alat_id)}</b> (${esc($("#k_nama").value)}) · Siklus ke-${r.siklus_ke} · Model ${esc(r.model)}</p><ul>${r.alasan.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>${diagHtml}<p class="mut" style="margin-top:8px">Keputusan akhir ada pada personel berwenang (ILAC-G24 / OIML D 10).</p></div>`;
+    ALAT=await api("/alat");syncCatatAlat();
+  }catch(e){$("#k_res").innerHTML=`<span class="b s-Terlambat">${esc(e.message)}</span>`}
+  finally{$("#k_go").disabled=false}
+};
+
+// ---------- TAB 3: DATA ALAT (DROPDOWN KATALOG + TABEL MASTER + RELASI DB) ----------
+function updateMpePrev(){
+  const rg=+$("#a_rg").value,kl=+$("#a_kl").value,sat=$("#a_sat").value.trim();
+  $("#a_mpe_prev").value=(rg>0&&kl>0)?`${+(kl/100*rg).toPrecision(5)} ${sat}`.trim():"";
+}
+function fillKatalogDropdown(){
+  const fj=$("#a_fil_jenis").value;
+  const avail=KATALOG.filter(k=>!k.terdaftar&&(!fj||k.jenis===fj));
+  $("#a_id").innerHTML=avail.length
+    ?`<option value="">-- Pilih ID Alat dari Master Katalog (${avail.length} tersedia) --</option>`+avail.map(k=>`<option value="${esc(k.id)}">${esc(k.id)} - ${esc(k.nama)} (${esc(k.jenis)})</option>`).join("")
+    :`<option value="">Semua alat pada jenis ini sudah terdaftar</option>`;
+  $("#a_kat_hint").textContent=`Tersedia ${avail.length} ID belum terdaftar dari total ${KATALOG.length} katalog master.`;
+  syncKatalogSelection();
+}
+function syncKatalogSelection(){
+  const k=KATALOG.find(x=>x.id===$("#a_id").value);
+  if(!k){$("#a_nama").value="";$("#a_rg").value="";$("#a_sat").value="";$("#a_kl").value="";$("#a_th").value="";$("#a_mpe_prev").value="";return}
+  $("#a_nama").value=k.nama;
+  $("#a_jenis").value=k.jenis;
+  $("#a_rg").value=k.rentang_ukur;
+  $("#a_sat").value=k.satuan||"";
+  $("#a_kl").value=k.kelas_akurasi_pct;
+  $("#a_th").value=k.tahun_perolehan;
+  $("#a_env").value=k.indeks_lingkungan;
+  $("#a_jam").value=k.jam_pakai_per_bln;
+  updateMpePrev();
+}
+function fillPelDropdown(){
+  $("#a_pel_sel").innerHTML=PEL.map(p=>`<option value="${esc(p.nama)}">${esc(p.nama)} (${p.jumlah_alat} alat)</option>`).join("")+`<option value="__BARU__">+ Tambah unit / pelanggan baru...</option>`;
+  $("#a_pel_baru_wrap").hidden=$("#a_pel_sel").value!=="__BARU__";
+}
+function renderMasterAlat(){
+  const q=($("#aq").value||"").trim().toLowerCase(),j=$("#aj").value||"";
+  const rows=ALAT.filter(x=>(!j||x.jenis===j)&&(!q||[x.id,x.nama,x.pelanggan,x.jenis].some(s=>s.toLowerCase().includes(q))));
+  $("#alat_cnt").textContent=`${rows.length} dari ${ALAT.length} alat terdaftar`;
+  $("#alat_tb").innerHTML=rows.length?rows.map(x=>`<tr><td><code>${esc(x.id)}</code></td><td><b>${esc(x.nama)}</b></td><td>${esc(x.jenis)}</td><td>${esc(x.pelanggan)}</td><td>${x.rentang_ukur} ${esc(x.satuan||"")}</td><td>${x.kelas_akurasi_pct}% · MPE ${x.mpe}</td><td>${x.tahun_perolehan}</td><td>${x.jumlah_siklus} siklus</td><td>${x.interval_bln?`<b>${x.interval_bln} bln</b><div class="mut">s.d. ${x.jatuh_tempo}</div>`:`<span class="mut">Belum dikalibrasi</span>`}</td></tr>`).join("")
+    :`<tr><td colspan="9" class="mut">Tidak ada alat yang cocok dengan filter.</td></tr>`;
+}
+async function loadAlatTab(){
+  try{
+    const [kat,pel,al,db]=await Promise.all([api("/katalog"),api("/pelanggan"),api("/alat"),api("/db/ringkasan")]);
+    KATALOG=kat;PEL=pel;ALAT=al;
+    fillKatalogDropdown();fillPelDropdown();renderMasterAlat();
+    $("#db_fk_badge").textContent=db.integritas_fk_ok?"Integritas Foreign Key: Valid (0 pelanggaran)":"Ada pelanggaran FK";
+    $("#db_fk_badge").className="b "+(db.integritas_fk_ok?"s-Aman":"s-Terlambat");
+    $("#db_counts").innerHTML=Object.entries(db.jumlah_baris).map(([t,n])=>`<div><span>Tabel <code>${t}</code></span><b>${n} baris</b></div>`).join("");
+    $("#db_rel_tb").innerHTML=db.relasi.map(r=>`<tr><td><code>${r.dari}</code></td><td><code>${r.ke}</code></td><td><span class="b s-Info">${r.kardinalitas}</span></td><td>${esc(r.kunci)}</td></tr>`).join("");
+  }catch(e){$("#alat_tb").innerHTML=`<tr><td colspan="9"><span class="b s-Terlambat">${esc(e.message)}</span></td></tr>`}
+}
+$("#a_fil_jenis").onchange=fillKatalogDropdown;
+$("#a_id").onchange=syncKatalogSelection;
+$("#a_rg").oninput=updateMpePrev;$("#a_kl").oninput=updateMpePrev;$("#a_sat").oninput=updateMpePrev;
+$("#a_pel_sel").onchange=()=>{$("#a_pel_baru_wrap").hidden=$("#a_pel_sel").value!=="__BARU__";if(!$("#a_pel_baru_wrap").hidden)$("#a_pel_baru").focus()};
+$("#aq").oninput=renderMasterAlat;$("#aj").onchange=renderMasterAlat;
+
+$("#a_go").onclick=async()=>{
+  const id=$("#a_id").value.trim(),nama=$("#a_nama").value.trim();
+  const pel=$("#a_pel_sel").value==="__BARU__"?$("#a_pel_baru").value.trim():$("#a_pel_sel").value.trim();
+  if(!id||!nama||!pel||!$("#a_rg").value||!$("#a_kl").value||!$("#a_th").value||!$("#a_env").value||!$("#a_jam").value){
+    $("#a_res").innerHTML=`<span class="b s-Terlambat">Pilih ID alat dari dropdown dan lengkapi seluruh isian wajib.</span>`;return;
+  }
+  $("#a_go").disabled=true;
+  try{
+    const r=await api("/alat",{method:"POST",body:{id,nama,jenis:$("#a_jenis").value,pelanggan:pel,rentang_ukur:+$("#a_rg").value,satuan:$("#a_sat").value.trim(),kelas_akurasi_pct:+$("#a_kl").value,tahun_perolehan:+$("#a_th").value,indeks_lingkungan:+$("#a_env").value,jam_pakai_per_bln:+$("#a_jam").value}});
+    $("#a_res").innerHTML=`<span class="b s-Aman">Tersimpan: ${esc(r.id)} (${esc(r.nama)}) · MPE = ${r.mpe}</span>`;
+    $("#a_pel_baru").value="";
+    await loadAlatTab();
+  }catch(e){$("#a_res").innerHTML=`<span class="b s-Terlambat">${esc(e.message)}</span>`}
+  finally{$("#a_go").disabled=false}
+};
+
+// ---------- TAB 2: DETEKSI KONDISI ----------
+function renderDiagChart(riw){
+  if(!riw||!riw.length)return "";
+  const w=520,h=120,p=28,mx=Math.max(115,...riw.map(r=>r.as_found_pct));
+  const xAt=i=>riw.length===1?w/2:p+i*(w-2*p)/(riw.length-1);
+  const yAt=v=>h-p-(v/mx)*(h-2*p);
+  const ptsAf=riw.map((r,i)=>`${xAt(i).toFixed(1)},${yAt(r.as_found_pct).toFixed(1)}`).join(" ");
+  const ptsAl=riw.map((r,i)=>`${xAt(i).toFixed(1)},${yAt(r.as_left_pct).toFixed(1)}`).join(" ");
+  const y100=yAt(100).toFixed(1),y70=yAt(70).toFixed(1);
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:540px;height:auto;display:block;margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:7px">
+    <line x1="${p}" y1="${y100}" x2="${w-p}" y2="${y100}" stroke="#dc2626" stroke-dasharray="4 3" stroke-width="1.2"/>
+    <text x="${p+4}" y="${+y100-3}" fill="#dc2626" font-size="10">100% MPE</text>
+    <line x1="${p}" y1="${y70}" x2="${w-p}" y2="${y70}" stroke="#d97706" stroke-dasharray="3 3" stroke-width="1"/>
+    <text x="${w-p-48}" y="${+y70-3}" fill="#d97706" font-size="10">70% MPE</text>
+    <polyline fill="none" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1.5" points="${ptsAl}"/>
+    <polyline fill="none" stroke="var(--acc)" stroke-width="2.2" points="${ptsAf}"/>
+    ${riw.map((r,i)=>`<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(r.as_found_pct).toFixed(1)}" r="3.5" fill="var(--acc)"/><text x="${xAt(i).toFixed(1)}" y="${h-8}" text-anchor="middle" fill="var(--mut)" font-size="10">S${r.siklus_ke}</text>`).join("")}
+  </svg><div class="hint">Garis solid hijau = as-found (% MPE) tiap siklus; garis putus abu-abu = as-left. Sumbu bawah = nomor siklus.</div>`;
+}
+function renderDiag(){
+  if(!DIAG)return;
+  const rk=DIAG.ringkasan||{};
+  const cards=[["Kritis","Kritis",rk.Kritis||0],["Waspada","Waspada",rk.Waspada||0],["Normal","Normal",rk.Normal||0],["Stabil","Stabil",rk.Stabil||0]];
+  $("#dkpis").innerHTML=cards.map(([k,lbl,n])=>`<button type="button" class="kpi ${ACTIVE_DKPI===k?"on":""}" data-dk="${k}"><b>${n}</b><span>${lbl}</span></button>`).join("");
+  const q=($("#dq").value||"").trim().toLowerCase(),st=$("#ds").value||"";
+  const rows=(DIAG.alat||[]).filter(x=>(!st||x.kondisi===st)&&(!q||[x.alat_id,x.nama,x.pelanggan,x.jenis].some(s=>s.toLowerCase().includes(q))));
+  $("#dlist").innerHTML=rows.length?rows.map(x=>{
+    const open=OPEN_DIAG===x.alat_id;
+    const p=x.perhitungan||{};
+    const il=x.pembanding_ilac||{};
+    return `<div class="diag-item">
+      <div class="diag-head" data-did="${esc(x.alat_id)}">
+        <div>
+          <span class="b s-${esc(x.kondisi)}">${esc(x.kondisi)}</span>
+          <b style="margin-left:6px">${esc(x.alat_id)} · ${esc(x.nama)}</b>
+          <span class="mut"> · ${esc(x.pelanggan)}</span>
+          <div class="diag-tags">${x.temuan.length?x.temuan.map(t=>`<span class="b s-${esc(t.tingkat)}">${esc(t.judul)}</span>`).join(""):`<span class="b s-Stabil">Tidak ada tanda penyimpangan berarti</span>`}</div>
+        </div>
+        <span class="mut">${x.interval_bln} bln · ${open?"Tutup ▲":"Rincian ▼"}</span>
+      </div>
+      ${open?`<div class="diag-body">
+        <div class="info-strip" style="margin-top:0">
+          <div><span>Rasio Toleransi</span><b>${p.rasio_toleransi_pct}% MPE</b></div>
+          <div><span>Laju Drift</span><b>${p.laju_drift_pct_per_bln}% MPE/bln</b></div>
+          <div><span>Proyeksi 70% MPE</span><b>${p.proyeksi_70_mpe_bln!=null?p.proyeksi_70_mpe_bln+" bln":"Stabil"}</b></div>
+          <div><span>Interval Model</span><b>${p.interval_model_bln} bln (periode lalu ${p.periode_bln} bln)</b></div>
+        </div>
+        ${x.temuan.length?`<h3>Temuan (${x.temuan.length})</h3><ul>${x.temuan.map(t=>`<li><b>${esc(t.judul)}</b> <span class="b s-${esc(t.tingkat)}">${esc(t.tingkat)}</span><br>${esc(t.bukti)} <span class="mut">Saran: ${esc(t.saran)}</span></li>`).join("")}</ul>`:""}
+        <h3>Pembanding Metode Konvensional (ILAC-G24 Staircase)</h3>
+        <p style="margin:4px 0 8px">Konvensional: <b>${esc(il.konvensional)}</b> · Model XGBoost: <b>${esc(il.model)}</b> <span class="b ${il.searah?"s-Aman":"s-Perhatian"}">${il.searah?"Searah":"Berbeda arah"}</span></p>
+        <h3>Grafik Kendali As-Found per Siklus</h3>
+        ${renderDiagChart(x.riwayat)}
+      </div>`:""}
+    </div>`;
+  }).join(""):`<p class="mut">Tidak ada alat yang cocok dengan filter kondisi.</p>`;
+  const amb=Object.entries(DIAG.ambang||{});
+  $("#dambang").innerHTML=amb.map(([k,v])=>`<tr><td><code>${esc(k)}</code></td><td><b>${v.nilai}</b></td><td>${esc(v.satuan)}</td><td>${esc(v.status)}</td></tr>`).join("");
+}
+async function loadDiag(){
+  $("#dlist").innerHTML=`<p class="mut">Memuat deteksi kondisi alat...</p>`;
+  try{DIAG=await api("/diagnosis");renderDiag()}
+  catch(e){$("#dlist").innerHTML=`<span class="b s-Terlambat">${esc(e.message)}</span>`}
+}
+$("#dkpis").onclick=e=>{const b=e.target.closest(".kpi");if(!b)return;ACTIVE_DKPI=ACTIVE_DKPI===b.dataset.dk?"":b.dataset.dk;$("#ds").value=ACTIVE_DKPI;renderDiag()};
+$("#dq").oninput=renderDiag;
+$("#ds").onchange=()=>{ACTIVE_DKPI=$("#ds").value;renderDiag()};
+$("#d_refresh").onclick=loadDiag;
+$("#dlist").onclick=e=>{const h=e.target.closest(".diag-head");if(!h)return;OPEN_DIAG=OPEN_DIAG===h.dataset.did?"":h.dataset.did;renderDiag()};
+
+// ---------- TAB 4: LAPORAN ----------
+async function lap(){
+  try{
+    const r=await api("/laporan");
+    $("#lt").innerHTML=r.per_pelanggan.length?r.per_pelanggan.map(x=>`<tr><td><b>${esc(x.pelanggan)}</b></td><td>${x.jumlah_alat}</td><td>${x.terlambat}</td><td>${x.dipercepat}</td><td>${x.rata2_interval_bln} bln</td></tr>`).join("")
+      :`<tr><td colspan="5" class="mut">Belum ada data laporan.</td></tr>`;
+    const e=Object.entries(r.sebaran_jatuh_tempo_per_bulan),mx=Math.max(...e.map(x=>x[1]),1);
+    $("#dist").innerHTML=e.length?e.map(([b,n])=>`<div class="mut"><b>${b}</b>: ${n} alat</div><div style="height:11px;background:var(--line);border-radius:6px;margin:4px 0 11px"><i style="display:block;height:100%;width:${n/mx*100}%;background:var(--acc);border-radius:6px"></i></div>`).join("")
+      :`<p class="mut">Belum ada data sebaran jatuh tempo.</p>`;
+  }catch(e){$("#lt").innerHTML=`<tr><td colspan="5"><span class="b s-Terlambat">${esc(e.message)}</span></td></tr>`}
+}
+
+// ---------- TAB 6: MODEL XGBOOST ----------
+async function model(){
+  try{
+    const m=await api("/model"),h=m.hasil,f=x=>x==null?"-":x.toFixed(2);
+    const xgb=h["XGBoost"]||Object.values(h)[0];
+    $("#mi").innerHTML=`<p>Model aktif: <b>${esc(m.model_terbaik)} Regression</b> (${esc(m.kriteria_pemilihan)}). Dilatih ${esc(m.dilatih)}; data latih ${m.n_latih} baris (${m.n_alat_latih||480} alat), data uji ${m.n_uji} baris (${m.n_alat_uji||120} alat).</p>
+    <div class="scroll"><table><thead><tr><th>Pendekatan</th><th>5-Fold CV MAE</th><th>MAE Uji (bln)</th><th>RMSE (bln)</th><th>MAPE (%)</th><th>R²</th><th>% Terlalu Longgar</th></tr></thead><tbody>`
+    +Object.entries(h).map(([k,v])=>`<tr ${k===m.model_terbaik?'style="background:var(--accbg);font-weight:700"':""}><td>${esc(k)}</td><td>${f(v.cv_mae_rata2)}${v.cv_mae_std!=null?" ± "+v.cv_mae_std.toFixed(2):""}</td><td>${f(v.uji.MAE)}</td><td>${f(v.uji.RMSE)}</td><td>${f(v.uji.MAPE)}</td><td>${v.uji.R2.toFixed(3)}</td><td>${f(v.uji.persen_terlalu_panjang)}%</td></tr>`).join("")
+    +`</tbody></table></div><p class="mut" style="margin-top:8px">${esc(m.catatan)}</p>`;
+    if(xgb&&xgb.feature_importance_top10){
+      $("#mfi_box").hidden=false;
+      const entries=Object.entries(xgb.feature_importance_top10).slice(0,8);
+      const mx=Math.max(...entries.map(x=>x[1]),0.01);
+      $("#mfi").innerHTML=entries.map(([k,v])=>{
+        const lbl=k.replace(/^num__|^cat__/,"");
+        return `<div class="fbar-row"><div class="fbar-lbl"><code>${esc(lbl)}</code><b>${(v*100).toFixed(1)}%</b></div><div class="fbar-track"><div class="fbar-fill" style="width:${(v/mx*100).toFixed(1)}%"></div></div></div>`;
+      }).join("");
+    }
+    $("#rt").innerHTML=ME.peran==="penyelia"?'<button type="button" class="btn alt" id="rb">Latih Ulang Model XGBoost</button> <span id="rm" class="mut"></span>':"";
+    if($("#rb"))$("#rb").onclick=async()=>{
+      $("#rb").disabled=true;$("#rm").textContent="Melatih ulang model XGBoost, mohon tunggu...";
+      try{const r=await api("/model/retrain?n_iter=15",{method:"POST"});$("#rm").textContent="Selesai. Model aktif: "+r.model_terbaik;model()}
+      catch(e){$("#rm").textContent=e.message;$("#rb").disabled=false}
+    };
+  }catch(e){$("#mi").innerHTML=`<span class="b s-Terlambat">${esc(e.message)}</span>`}
+}
+
+// ---------- TAB 6: PENGUJIAN UAT & SUS (PERSISTEN >= 30 RESPONDEN) ----------
+const LIKERT=[[1,"1 - Sangat tdk setuju"],[2,"2 - Tidak setuju"],[3,"3 - Netral"],[4,"4 - Setuju"],[5,"5 - Sangat setuju"]];
+const UATQ=[
+  "Fungsi aplikasi sudah lengkap untuk mendukung tugas penjadwalan kalibrasi",
+  "Alur pengoperasian dan pemilihan ID alat mudah dipahami",
+  "Jadwal dinamis, deteksi kondisi, peringatan status, dan tabel master tersaji dengan jelas",
+  "Rekomendasi interval adaptif beserta alasannya masuk akal secara teknis"
+];
+const SUSQ=[
+  "Saya berpikir akan sering menggunakan aplikasi ini",
+  "Aplikasi ini terasa terlalu rumit tanpa perlu",
+  "Saya merasa aplikasi ini mudah digunakan",
+  "Saya memerlukan bantuan teknis untuk menggunakan aplikasi ini",
+  "Berbagai fungsi pada aplikasi ini terpadu dengan baik",
+  "Terlalu banyak ketidakkonsistenan pada aplikasi ini",
+  "Sebagian besar orang akan belajar menggunakan aplikasi ini dengan cepat",
+  "Aplikasi ini sangat merepotkan untuk digunakan",
+  "Saya merasa sangat percaya diri saat menggunakan aplikasi ini",
+  "Saya perlu mempelajari banyak hal sebelum dapat mulai menggunakan aplikasi ini"
+];
+$("#uat").innerHTML=UATQ.map((q,i)=>`<div class="q"><span>${i+1}. ${q}</span><select aria-label="UAT butir ${i+1}">${LIKERT.map(([v,t])=>`<option value="${v}" ${v===4?"selected":""}>${t}</option>`).join("")}</select></div>`).join("");
+$("#qs").innerHTML=SUSQ.map((q,i)=>`<div class="q"><span>${i+1}. ${q}</span><select aria-label="SUS butir ${i+1}">${LIKERT.map(([v,t])=>`<option value="${v}" ${v===3?"selected":""}>${t}</option>`).join("")}</select></div>`).join("");
+function skorSus(){return [...document.querySelectorAll("#qs select")].reduce((t,s,i)=>t+(i%2===0?+s.value-1:5-+s.value),0)*2.5}
+$("#qs").onchange=()=>{$("#cur").textContent="Skor sementara SUS: "+skorSus()};
+
+async function loadEval(){
+  try{
+    EVAL_DATA=await api("/evaluasi");
+    const r=EVAL_DATA.ringkasan,rows=EVAL_DATA.responden;
+    const pct=Math.min(100,Math.round((r.n_responden/r.target_minimal)*100));
+    $("#eval_prog_txt").innerHTML=`Responden tercatat: <b>${r.n_responden} / ${r.target_minimal}</b> (${r.terpenuhi?'<span class="b s-Aman">Target 30 responden terpenuhi</span>':`kurang ${r.target_minimal-r.n_responden} responden lagi`})`;
+    $("#eval_prog_bar").style.width=pct+"%";
+    $("#eval_stats").innerHTML=r.n_responden?`
+      <div><span>Rata-rata Skor SUS</span><b>${r.rata2_sus} (${esc(r.kategori_sus)})</b></div>
+      <div><span>Rentang SUS</span><b>${r.min_sus} - ${r.maks_sus}</b></div>
+      <div><span>Rata-rata UAT</span><b>${r.rata2_uat} / 5 (${r.persen_uat}% · ${esc(r.kategori_uat)})</b></div>
+      <div><span>Kewajaran Rekomendasi</span><b>${r.rata2_kewajaran} / 5</b></div>`
+      :`<div><span>Status Pengujian Ulang</span><b>Belum ada responden tersimpan (target minimal 30 responden).</b></div>`;
+    $("#srt").innerHTML=rows.length?rows.map((x,idx)=>`<tr><td>${rows.length-idx}</td><td><b>${esc(x.responden)}</b></td><td>${esc(x.peran_responden||"-")}</td><td><b>${x.skor_sus}</b></td><td><span class="b ${x.skor_sus>68?"s-Aman":"s-Perhatian"}">${esc(x.kategori_sus)}</span></td><td>${x.rata2_uat} / 5</td><td>${x.kewajaran_rekomendasi} / 5</td><td class="mut">${esc(x.dibuat)}</td><td><button type="button" class="btn danger sm" data-del="${x.id}">Hapus</button></td></tr>`).join("")
+      :`<tr><td colspan="9" class="mut">Belum ada responden tersimpan. Isi kuesioner di atas lalu klik Simpan.</td></tr>`;
+  }catch(e){$("#eval_prog_txt").innerHTML=`<span class="b s-Terlambat">${esc(e.message)}</span>`}
+}
+
+$("#addR").onclick=async()=>{
+  const nama=$("#rn").value.trim()||`Responden ${(EVAL_DATA?.ringkasan?.n_responden||0)+1}`;
+  const peran=$("#rp").value.trim();
+  const uat=[...document.querySelectorAll("#uat select")].map(x=>+x.value);
+  const sus=[...document.querySelectorAll("#qs select")].map(x=>+x.value);
+  $("#addR").disabled=true;$("#eval_msg").textContent="Menyimpan ke basis data...";
+  try{
+    const res=await api("/evaluasi",{method:"POST",body:{responden:nama,peran_responden:peran,uat,sus}});
+    $("#rn").value="";$("#rp").value="";
+    $("#eval_msg").innerHTML=`<span class="b s-Aman">Tersimpan: ${esc(res.responden)} (SUS ${res.skor_sus}, UAT ${res.rata2_uat})</span>`;
+    await loadEval();
+  }catch(e){$("#eval_msg").innerHTML=`<span class="b s-Terlambat">${esc(e.message)}</span>`}
+  finally{$("#addR").disabled=false}
+};
+
+$("#srt").onclick=async e=>{
+  const b=e.target.closest("button[data-del]");if(!b)return;
+  if(!confirm("Hapus data responden ini dari basis data?"))return;
+  try{await api("/evaluasi/"+b.dataset.del,{method:"DELETE"});await loadEval()}
+  catch(err){alert(err.message)}
+};
+
+$("#exp_csv").onclick=()=>{
+  const rows=EVAL_DATA?.responden||[];
+  if(!rows.length){alert("Belum ada data responden untuk diekspor.");return}
+  const hdr=["id","responden","peran_responden","skor_sus","kategori_sus","rata2_uat","kewajaran_rekomendasi","uat_json","sus_json","dibuat"];
+  const lines=[hdr.join(","),...rows.map(r=>hdr.map(k=>`"${String(r[k]??"").replace(/"/g,'""')}"`).join(","))];
+  const blob=new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="rekap_uat_sus.csv";a.click();URL.revokeObjectURL(a.href);
+};
+
+// Black Box helper checklist
+const BB=[
+  ["Dropdown ID Alat (Data alat)","Pilih ID dari katalog master","Nama alat, jenis, rentang, akurasi & MPE otomatis terisi sinkron"],
+  ["Daftar alat ID kembar","Kirim ID yang sudah terdaftar","Ditolak (409) dengan pesan galat"],
+  ["Dropdown ID Alat (Catat kalibrasi)","Pilih ID terdaftar","Nama alat & MPE otomatis tampil, bebas salah ketik"],
+  ["Catat kalibrasi valid","as-found 0,6; as-left 0,1; 12 bln; 380 jam; indeks 4","Rekomendasi interval adaptif dan alasan muncul"],
+  ["Catat kalibrasi tidak valid","Kolom kosong atau > 10x MPE","Ditolak dengan pesan galat, tidak tersimpan"],
+  ["Integritas basis data","Buka tab Data alat -> Struktur Basis Data","Seluruh relasi FK valid (0 pelanggaran)"],
+  ["Filter & pencarian jadwal","Ketik kata kunci / klik kartu KPI status","Hanya baris alat yang sesuai tampil"],
+  ["Penyimpanan UAT & SUS","Simpan responden lalu muat ulang halaman","Data responden tetap tersimpan & dapat diekspor CSV"],
+  ["Hak akses peran","Masuk sebagai teknisi / admin / penyelia","Menu dan endpoint dibatasi sesuai peran"]
+];
+$("#bb").innerHTML='<div class="scroll"><table><thead><tr><th>#</th><th>Skenario</th><th>Data Masukan</th><th>Hasil Diharapkan</th><th>Hasil Diperoleh</th><th>Status</th></tr></thead><tbody>'+BB.map((b,i)=>`<tr><td>${i+1}</td><td><b>${b[0]}</b></td><td>${b[1]}</td><td>${b[2]}</td><td><input style="min-width:170px" aria-label="Hasil diperoleh ${i+1}" placeholder="Catat hasil uji"></td><td><select aria-label="Status ${i+1}"><option>Belum diuji</option><option>Lulus</option><option>Gagal</option></select></td></tr>`).join("")+'</tbody></table></div>';
+$("#bb").onchange=()=>{const v=[...document.querySelectorAll("#bb select")].map(x=>x.value),c=v.filter(x=>x==="Lulus").length;$("#bbp").textContent=`Lulus ${c} dari ${BB.length} kasus (${(c/BB.length*100).toFixed(0)}%), gagal ${v.filter(x=>x==="Gagal").length}, belum diuji ${v.filter(x=>x==="Belum diuji").length}`};
+
+if(T)enter();
+</script>
+</body>
+</html>

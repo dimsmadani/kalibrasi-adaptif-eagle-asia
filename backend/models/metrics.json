@@ -1,0 +1,97 @@
+{
+  "model_terbaik": "XGBoost",
+  "kriteria_pemilihan": "Model tunggal XGBoost Regression dengan penalaan 5-Fold Group CV pada data latih",
+  "dilatih": "2026-12-24 12:58:14",
+  "data": "D:\\projek IT Madani\\PT. Eagle Asia\\kalibrasi-adaptif\\kalibrasi-adaptif\\dataset\\dataset_kalibrasi_sintetis.csv",
+  "n_latih": 2628,
+  "n_uji": 640,
+  "n_alat_latih": 480,
+  "n_alat_uji": 120,
+  "fitur": [
+    "rentang_ukur",
+    "kelas_akurasi_pct",
+    "usia_alat_thn",
+    "siklus_ke",
+    "periode_bln",
+    "jam_pakai_per_bln",
+    "jam_pakai_periode",
+    "as_left_prev_norm",
+    "as_found_prev_norm",
+    "as_left_norm",
+    "drift_norm_per_bln",
+    "rasio_toleransi",
+    "intensitas_norm",
+    "keparahan_lingkungan",
+    "luar_toleransi",
+    "jenis_alat"
+  ],
+  "hasil": {
+    "XGBoost": {
+      "parameter": {
+        "m__colsample_bytree": 0.7564242430292963,
+        "m__learning_rate": 0.07102610458065746,
+        "m__max_depth": 6,
+        "m__n_estimators": 107,
+        "m__reg_alpha": 0.4251558744912447,
+        "m__reg_lambda": 2.4754457972477937,
+        "m__subsample": 0.8270801311279966
+      },
+      "cv_mae_rata2": 2.1546783447265625,
+      "cv_mae_std": 0.09151475329044186,
+      "cv_mae_per_lipatan": [
+        2.320854902267456,
+        2.0465614795684814,
+        2.128084659576416,
+        2.1651041507720947,
+        2.1127865314483643
+      ],
+      "uji": {
+        "MAE": 2.451817035675049,
+        "RMSE": 3.4219719859971414,
+        "MAPE": 16.38006286413419,
+        "R2": 0.9113007187843323,
+        "persen_terlalu_panjang": 42.96875,
+        "persen_terlalu_panjang_gt3bln": 12.65625,
+        "persen_terlalu_panjang_gt6bln": 3.4375000000000004,
+        "bias_rata2_bln": -0.45746752358973025
+      },
+      "uji_bulat": {
+        "MAE": 2.450000047683716,
+        "RMSE": 3.4451051679927382,
+        "MAPE": 16.27458900404555,
+        "R2": 0.9100974202156067,
+        "persen_terlalu_panjang": 35.0,
+        "persen_terlalu_panjang_gt3bln": 10.15625,
+        "persen_terlalu_panjang_gt6bln": 2.65625,
+        "bias_rata2_bln": -0.459375
+      },
+      "detik": 94.4,
+      "feature_importance_top10": {
+        "num__luar_toleransi": 0.5866912007331848,
+        "num__drift_norm_per_bln": 0.1913817673921585,
+        "num__jam_pakai_per_bln": 0.07578140497207642,
+        "num__rasio_toleransi": 0.043315377086400986,
+        "num__intensitas_norm": 0.023611437529325485,
+        "num__keparahan_lingkungan": 0.01468818262219429,
+        "cat__jenis_alat_Kelistrikan": 0.014651495963335037,
+        "num__as_found_prev_norm": 0.009758834727108479,
+        "num__periode_bln": 0.006980470381677151,
+        "cat__jenis_alat_Massa": 0.006147248204797506
+      },
+      "porsi_importance_drift_dan_pemakaian": 0.3390880557708442
+    },
+    "Garis dasar tetap 12 bulan": {
+      "uji": {
+        "MAE": 11.1125,
+        "RMSE": 13.675137110830004,
+        "MAPE": 73.58764947908028,
+        "R2": -0.4165458026038287,
+        "persen_terlalu_panjang": 32.96875,
+        "persen_terlalu_panjang_gt3bln": 24.21875,
+        "persen_terlalu_panjang_gt6bln": 14.21875,
+        "bias_rata2_bln": -7.415625
+      }
+    }
+  },
+  "catatan": "Model XGBoost Regression dilatih menggunakan 16 fitur hasil rekayasa fitur (feature engineering) berbasis daftar komponen helikopter Mi-17V-5 (HA-5159) dan ground truth ambang 70% MPE (ILAC-G24 / OIML D 10)."
+}
