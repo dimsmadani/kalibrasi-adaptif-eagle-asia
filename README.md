@@ -1,202 +1,188 @@
-# Adaptive Calibration Interval System — PT Royal Eagle Asia
+# Aplikasi Kalibrasi Adaptif — PT Royal Eagle Asia
 
-A full-stack machine learning web application for determining **adaptive calibration intervals** for helicopter measuring instruments based on metrology drift and usage intensity, powered by **XGBoost Regression**, **FastAPI**, and **SQLite**.
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688?logo=fastapi&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-Regression-EB5E28)
+![Tests](https://img.shields.io/badge/Tests-pytest-0A9EDC?logo=pytest&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
 
-> **Synthetic Data Notice:** All operational calibration records in `dataset/` are **synthetic**, modeled around component metadata, reference numbers, and OEM TBO intervals derived from the Mi-17V-5 (`HA-5159`) component list. The original proprietary component spreadsheet is excluded from this repository.
+Web-based **Adaptive Calibration Interval Recommendation System** powered by **XGBoost Regression**, **FastAPI**, **JWT + RBAC**, and a **7-table SQLite relational schema**. Built for helicopter metrology instrument maintenance (Mi-17V-5 HA-5159 component baseline, **PT Royal Eagle Asia**) following **ILAC-G24 / OIML D 10 (70% MPE safety threshold)**.
 
 ---
 
 ## Table of Contents
 
 - [Key Features](#key-features)
-- [Model Performance & Methodology](#model-performance--methodology)
-- [Role-Based Access Control (RBAC)](#role-based-access-control-rbac)
-- [Database Schema](#database-schema)
-- [Tech Stack](#tech-stack)
+- [System Architecture](#system-architecture)
+- [Model Benchmark](#model-benchmark)
 - [Project Structure](#project-structure)
-- [Installation & Quick Start](#installation--quick-start)
-- [REST API Endpoints](#rest-api-endpoints)
-- [License & Notes](#license--notes)
+- [Environment Configuration (.env)](#environment-configuration-env)
+- [Quick Start (Local & Docker)](#quick-start-local--docker)
+- [API Endpoints & RBAC Matrix](#api-endpoints--rbac-matrix)
+- [Running Tests (pytest)](#running-tests-pytest)
+- [Author](#author)
 
 ---
 
 ## Key Features
 
-- **Adaptive Interval Prediction (`XGBoost Regression`):** Predicts optimal next calibration intervals bounded within **3–36 months**, replacing static 12-month schedules.
-- **16-Feature Metrology Pipeline:** Normalizes as-found/as-left deviations against Maximum Permissible Error (MPE) so drift rates remain comparable across different measurement ranges and accuracy classes.
-- **12-Rule Condition Diagnostics:** Automatically flags instruments approaching tolerance limits (`70% MPE`), accelerating drift (`1.5x` prior rate), high utilization, harsh environments, or anomalous readings.
-- **Explainable Recommendations:** Every predicted interval outputs human-readable reasons and warnings computed directly from feature values in `backend/features.py`.
-- **Full Operational Web App (`frontend/index.html`):** Includes 8 interactive views (Dynamic Schedule, Condition Detection, Instrument Master Catalog, Record Calibration, Reports, XGBoost Model Inspector & Retraining, UAT/SUS Evaluation with CSV export, and Methodology), light/dark theme support, plus a standalone offline preview (`demo-statis.html`).
-- **JWT Authentication & Role-Based Access Control:** Enforced server-side across all API endpoints.
+- **Adaptive Interval Prediction (XGBoost Regression):** Engineered **16 features** (15 normalized metrology/drift/usage features + 1 categorical instrument type) to predict safe calibration intervals (`3–36 months`) before cumulative drift reaches **70% MPE**.
+- **12-Parameter Condition Detection:** Automatically classifies instruments (`Kritis`, `Waspada`, `Normal`, `Stabil`), compares against conventional ILAC-G24 staircase decisions, and renders per-cycle SVG control charts.
+- **Role-Based Access Control (JWT + RBAC):** Secure PBKDF2-HMAC-SHA256 password hashing, login brute-force throttling, and strict role guards across `teknisi`, `penyelia`, and `admin`.
+- **Relational SQLite Database (0 FK Violations):** 7 normalized tables (`users`, `pelanggan`, `katalog_alat`, `alat`, `siklus`, `rekomendasi`, `evaluasi_responden`) with `PRAGMA foreign_keys=ON` and live integrity verification.
+- **Persistent UAT & SUS Evaluation Module:** Records respondent questionnaires (`>= 30` target progress), computes SUS & UAT scores automatically, and exports CSV reports.
+- **Modular Vanilla ES-Module Frontend:** Clean separation of design tokens, component CSS, API/state layer, SVG charts, and per-tab views with Light/Dark theme support.
 
 ---
 
-## Model Performance & Methodology
+## System Architecture
 
-### Ground Truth & Evaluation Strategy
-- **Target Variable:** Projected time (months, clipped to `3–36`) until accumulated drift reaches the **70% MPE** safety threshold (aligned with **ILAC-G24 / OIML D 10**), compared against a fixed 12-month baseline.
-- **Leakage-Free Split:** **3,268 calibration cycles** across **600 instruments** split **80:20 by instrument ID (`id_alat`)** — **2,628 training rows (480 instruments)** and **640 test rows (120 instruments)** — with **5-Fold Group Cross-Validation** (`fold_cv`) for hyperparameter tuning and early stopping.
-
-### Recorded Benchmark (`backend/models/metrics.json`)
-
-| Model | Test MAE (months) | RMSE | MAPE | R² |
-| :--- | :---: | :---: | :---: | :---: |
-| **Fixed 12-Month Baseline** | `11.11` | `13.68` | `73.59%` | `-0.417` |
-| **XGBoost Regression (Raw)** | `2.45` | `3.42` | `16.38%` | `0.911` |
-| **XGBoost Regression (Rounded)** | `2.45` | `3.45` | `16.27%` | `0.910` |
-
-- **5-Fold Group CV MAE:** `2.155 ± 0.092` months
-- **Top Features by Importance:** `luar_toleransi` (`58.7%`), `drift_norm_per_bln` (`19.1%`), `jam_pakai_per_bln` (`7.6%`), `rasio_toleransi` (`4.3%`), `intensitas_norm` (`2.4%`)
-- **Drift & Usage Feature Share:** `33.9%` combined importance
-
-### Engineered Features (`15 Numeric + 1 Categorical`)
-- **Numeric:** `rentang_ukur`, `kelas_akurasi_pct`, `usia_alat_thn`, `siklus_ke`, `periode_bln`, `jam_pakai_per_bln`, `jam_pakai_periode`, `as_left_prev_norm`, `as_found_prev_norm`, `as_left_norm`, `drift_norm_per_bln`, `rasio_toleransi`, `intensitas_norm`, `keparahan_lingkungan`, `luar_toleransi`
-- **Categorical:** `jenis_alat` (instrument category, e.g., Electrical, Mass, Pressure, Dimensional)
+```text
+Frontend (Modular HTML + CSS Tokens + ES Modules)
+   │  REST (JSON + Bearer JWT)
+   ▼
+FastAPI Backend (backend/api.py + backend/config.py [.env])
+   ├──► Auth & RBAC Layer (PBKDF2 + HS256 JWT + Rate Limiter)
+   ├──► Feature & Rule Engine (backend/features.py — 16 features, 12 thresholds)
+   ├──► XGBoost Regressor Pipeline (backend/models/best_model.joblib)
+   └──► SQLite Relational DB (7 tables, WAL mode, FK integrity)
+```
 
 ---
 
-## Role-Based Access Control (RBAC)
+## Model Benchmark
 
-Server-side JWT authentication (`HS256`, PBKDF2-HMAC-SHA256 password hashing) guards all protected routes across 3 roles:
+Evaluated on an **80:20 instrument-grouped split** (`480` training instruments / `2,628` cycles vs. `120` unseen test instruments / `640` cycles) with **5-Fold Group Cross-Validation** and early stopping (`backend/models/metrics.json`):
 
-| Role | Accessible Modules |
-| :--- | :--- |
-| **Teknisi** (Technician) | Dynamic Schedule, Condition Detection, Record Calibration, Reports, XGBoost Model, Methodology (6 views) |
-| **Penyelia** (Supervisor) | All 8 views, including Instrument Data, Model Retraining, and UAT & SUS Evaluation |
-| **Admin** | Dynamic Schedule, Condition Detection, Instrument Data, Reports, XGBoost Model, UAT & SUS Evaluation, Methodology (7 views) |
-
-### Demo Accounts
-When `kalibrasi.db` is initialized (and `SEED_USERS=1`), the following demo accounts are seeded:
-- `teknisi` / `teknisi123`
-- `penyelia` / `penyelia123`
-- `admin` / `admin123`
-
-> **Security Warning:** Change `JWT_SECRET` in the environment and disable demo seeding (`SEED_USERS=0`) before any production deployment.
-
----
-
-## Database Schema
-
-SQLite relational database (`7` tables with foreign-key enforcement enabled via `PRAGMA foreign_keys=ON`):
-
-- `users` — Authenticated accounts and PBKDF2 password hashes
-- `pelanggan` — Customer / unit master (`1:N` with `alat`)
-- `katalog_alat` — 600-instrument master catalog (`1:N` with `alat`)
-- `alat` — Registered operational instruments
-- `siklus` — Historical calibration cycles (`UNIQUE(alat_id, siklus_ke)`)
-- `rekomendasi` — Predicted intervals, due dates, and JSON feature snapshots (`1:1` with `siklus`)
-- `evaluasi_responden` — Persistent UAT & SUS respondent scores with CSV export
-
----
-
-## Tech Stack
-
-- **Backend:** Python 3.10+, FastAPI (`>=0.110`), Uvicorn (`>=0.27`), Pydantic (`>=2`), PyJWT (`>=2.8`), SQLite
-- **Machine Learning:** XGBoost (`>=2.0`), scikit-learn (`>=1.3`), pandas (`>=2.0`), SciPy (`>=1.10`), joblib (`>=1.3`)
-- **Frontend:** Single-file responsive web application (`frontend/index.html`) + static preview (`frontend/demo-statis.html`)
+| Approach | 5-Fold CV MAE | Test MAE (months) | Test RMSE (months) | Test MAPE (%) | Test $R^2$ |
+|---|---:|---:|---:|---:|---:|
+| **XGBoost Regression (Active)** | **2.15 ± 0.09** | **2.45** | **3.42** | **16.38%** | **0.911** |
+| Fixed 12-Month Baseline | — | 11.11 | 13.68 | 73.59% | -0.417 |
 
 ---
 
 ## Project Structure
 
 ```text
-kalibrasi-adaptif/
+sistem-kalibrasi-adaptif/
 ├── backend/
-│   ├── api.py                   # FastAPI REST API, JWT auth, RBAC, SQLite schema & endpoints
-│   ├── features.py              # 16-feature builder, 12 diagnostic thresholds & explanations
-│   ├── train.py                 # XGBoost Group-CV hyperparameter tuning & model evaluation
-│   ├── seed_demo.py             # Populates 12 sample instruments via API
-│   ├── requirements.txt         # Backend Python dependencies
-│   └── models/
-│       ├── best_model.joblib    # Pre-trained XGBoost pipeline
-│       ├── metrics.json         # Evaluation metrics & feature importances
-│       └── perbandingan_model.csv
-├── dataset/
-│   ├── dataset_kalibrasi_sintetis.csv   # 3,268 cycles / 600 instruments (with split & fold_cv)
-│   ├── dataset_kalibrasi_sintetis.xlsx  # Multi-sheet workbook (Data, Dictionary, Validation)
-│   └── generate_dataset.py              # Synthetic metrology degradation generator
+│   ├── api.py                   # FastAPI REST API, JWT/RBAC, SQLite CRUD & static mount
+│   ├── config.py                # Centralized .env configuration loader
+│   ├── features.py              # 16 engineered features, explainability & 12-rule diagnosis
+│   ├── train.py                 # 5-Fold Group CV + early-stopping XGBoost training script
+│   ├── seed_demo.py             # Operational demo data seeder
+│   ├── models/                  # best_model.joblib, metrics.json, perbandingan_model.csv
+│   ├── requirements.txt         # Production Python dependencies
+│   └── requirements-dev.txt     # Test & dev dependencies (pytest, pytest-cov)
 ├── frontend/
-│   ├── index.html               # Main interactive web interface
-│   ├── demo-statis.html         # Offline static preview (no backend required)
-│   └── logo.svg                 # Application metrology icon
-├── jalankan.bat                 # 1-click Windows launcher
-├── jalankan.sh                  # 1-click macOS / Linux launcher
-└── README.md                    # Project documentation
+│   ├── index.html               # Semantic application shell (zero inline CSS/JS)
+│   ├── demo-statis.html         # Standalone static preview
+│   ├── logo.svg                 # Application metrology icon
+│   ├── css/
+│   │   ├── tokens.css           # Light/Dark theme CSS variables & base styles
+│   │   └── components.css       # Layout, KPIs, tables, forms, badges & responsive rules
+│   └── js/
+│       ├── app.js               # Router, RBAC navigation & app bootstrap
+│       ├── api.js               # Fetch wrapper, JWT headers & shared formatters
+│       ├── state.js             # Centralized UI state store
+│       ├── components/          # theme.js, auth.js, charts.js
+│       └── views/               # jadwal.js, diagnosis.js, catat.js, alat.js, laporan.js, model.js, evaluasi.js
+├── dataset/
+│   ├── dataset_kalibrasi_sintetis.csv
+│   ├── dataset_kalibrasi_sintetis.xlsx
+│   └── generate_dataset.py
+├── tests/
+│   ├── conftest.py              # Isolated temp SQLite & role-authenticated TestClient fixtures
+│   ├── test_features.py         # Unit tests for feature engineering & 12-rule diagnosis
+│   └── test_api.py              # API, auth, RBAC, prediction & static serving integration tests
+├── .env.example                 # Environment variable template (copy to .env)
+├── Dockerfile                   # Production Python 3.11-slim container with healthcheck
+├── docker-compose.yml           # Container orchestration with persistent SQLite volume
+├── .dockerignore
+├── pytest.ini
+├── jalankan.bat / jalankan.sh   # 1-click Windows & macOS/Linux launchers
+└── README.md
 ```
 
 ---
 
-## Installation & Quick Start
+## Environment Configuration (`.env`)
 
-### Option 1: 1-Click Launcher (Recommended)
+Copy `.env.example` to `.env` before running in production and replace `JWT_SECRET` with a strong random secret:
 
-- **Windows:** Double-click **`jalankan.bat`**
-- **macOS / Linux:**
-  ```bash
-  # macOS only (first time, required by XGBoost OpenMP): brew install libomp
-  chmod +x jalankan.sh
-  ./jalankan.sh
-  ```
+```bash
+cp .env.example .env
+```
 
-The launcher automatically creates `.venv`, installs dependencies, verifies `best_model.joblib` (retraining if incompatible with your local Python version), seeds 12 demo instruments into `kalibrasi.db`, and starts the server at `http://127.0.0.1:8000`.
-
-### Option 2: Manual Setup
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/dimsmadani/kalibrasi-adaptif-eagle-asia.git
-   cd kalibrasi-adaptif-eagle-asia/backend
-   ```
-
-2. **Create a virtual environment and install dependencies:**
-   ```bash
-   python -m venv .venv
-   # Windows: .venv\Scripts\activate
-   # macOS/Linux: source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-
-3. **(Optional) Retrain the XGBoost model & seed demo data:**
-   ```bash
-   python train.py --n-iter 30
-   python seed_demo.py
-   ```
-
-4. **Run the API and web UI:**
-   ```bash
-   uvicorn api:app --host 127.0.0.1 --port 8000 --reload
-   ```
-
-Open **`http://127.0.0.1:8000`** for the web app or **`http://127.0.0.1:8000/docs`** for interactive Swagger API docs.
+| Variable | Default | Description |
+|---|---|---|
+| `APP_ENV` | `development` | Runtime environment (`development` / `production`) |
+| `HOST` / `PORT` | `127.0.0.1` / `8000` | Uvicorn bind address and port |
+| `CORS_ORIGINS` | `http://127.0.0.1:8000,...` | Comma-separated allowed CORS origins |
+| `JWT_SECRET` | *(dev fallback)* | Secret key for signing HS256 JWT tokens (**must change in production**) |
+| `JWT_EXPIRE_HOURS` | `8` | JWT token validity duration in hours |
+| `DB_PATH` | `backend/kalibrasi.db` | Path to SQLite database file |
+| `MODEL_DIR` | `backend/models` | Directory containing `best_model.joblib` & `metrics.json` |
+| `DATASET_CSV` | `dataset/dataset_kalibrasi_sintetis.csv` | Master dataset used to seed `katalog_alat` |
+| `SEED_USERS` | `1` | Set to `0` in production to disable demo account seeding |
+| `DEMO_*_PASSWORD` | `teknisi123` / `penyelia123` / `admin123` | Passwords for seeded demo accounts |
 
 ---
 
-## REST API Endpoints
+## Quick Start (Local & Docker)
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/health` | Service health check |
-| `POST` | `/api/login` | Authenticate user and return JWT bearer token |
-| `GET` | `/api/me` | Current authenticated user profile |
-| `GET` | `/api/katalog` | List master catalog (`600` instruments) |
-| `GET` | `/api/pelanggan` | List registered customer units |
-| `GET` | `/api/db/ringkasan` | Database row counts and integrity summary |
-| `GET` / `POST` | `/api/alat` | List or register operational instruments |
-| `POST` | `/api/alat/{alat_id}/kalibrasi` | Record calibration cycle and compute adaptive interval |
-| `GET` | `/api/jadwal` | Dynamic calibration due schedule |
-| `GET` | `/api/diagnosis` | 12-rule condition diagnostics across instruments |
-| `GET` | `/api/laporan` | Calibration history & compliance summary report |
-| `POST` | `/api/predict` | Direct ML interval prediction from raw cycle inputs |
-| `GET` | `/api/model` | Model metadata, CV metrics, and feature importances |
-| `POST` | `/api/model/retrain` | Retrain XGBoost model (`penyelia` role only) |
-| `GET` / `POST` / `DELETE` | `/api/evaluasi` | Manage UAT & SUS respondent evaluations |
+### Option 1: Docker Compose (Recommended)
+
+```bash
+cp .env.example .env
+docker compose up --build -d
+```
+
+Open `http://127.0.0.1:8000` (Swagger docs at `http://127.0.0.1:8000/docs`).
+
+### Option 2: Manual Local Setup
+
+```bash
+python -m venv backend/.venv
+# Windows: backend\.venv\Scripts\activate
+# macOS/Linux: source backend/.venv/bin/activate
+pip install -r backend/requirements.txt
+
+cp .env.example .env
+cd backend
+uvicorn api:app --host 127.0.0.1 --port 8000 --reload
+```
+
+### Option 3: 1-Click Script
+- **Windows:** double-click `jalankan.bat`
+- **macOS/Linux:** `chmod +x jalankan.sh && ./jalankan.sh`
 
 ---
 
-## License & Notes
+## API Endpoints & RBAC Matrix
 
-- Developed as an undergraduate Informatics thesis implementation for adaptive metrology interval scheduling (case study: PT Royal Eagle Asia).
-- To regenerate the synthetic dataset from an external component spreadsheet:
-  ```bash
-  python dataset/generate_dataset.py <component_list.xls> dataset
-  ```
+| Role | Accessible Modules & Capabilities |
+|---|---|
+| **`teknisi`** | Dynamic Schedule, Condition Detection, Record Calibration, Reports, Model Info, Methods |
+| **`admin`** | Dynamic Schedule, Condition Detection, Instrument Master CRUD, Reports, Model Info, UAT & SUS Evaluation, Methods |
+| **`penyelia`** | Full access (all 8 modules including Instrument CRUD, Calibration Recording, XGBoost Retraining, and UAT & SUS) |
+
+Key REST endpoints: `GET /api/health`, `POST /api/login`, `GET /api/me`, `GET /api/katalog`, `GET/POST /api/alat`, `POST /api/alat/{id}/kalibrasi`, `POST /api/predict`, `GET /api/jadwal`, `GET /api/diagnosis`, `GET /api/laporan`, `GET /api/model`, `POST /api/model/retrain`, `GET/POST/DELETE /api/evaluasi`, `GET /api/db/ringkasan`.
+
+---
+
+## Running Tests (`pytest`)
+
+Install development dependencies and run the full unit + integration test suite (uses an isolated temporary SQLite database automatically):
+
+```bash
+pip install -r backend/requirements-dev.txt
+pytest
+```
+
+---
+
+## Author
+
+**Achmad Dimas Madani** — S1 Sistem Informasi, UIN Syarif Hidayatullah Jakarta  
+Portfolio: [portofolio-madani.vercel.app](https://portofolio-madani.vercel.app) · GitHub: [@dimsmadani](https://github.com/dimsmadani)

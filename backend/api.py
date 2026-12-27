@@ -6,13 +6,16 @@ import datetime as dt
 from pathlib import Path
 from typing import List, Literal, Optional
 
-os.environ.setdefault("OMP_NUM_THREADS", "2")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
-os.environ.setdefault("MKL_NUM_THREADS", "2")
-os.environ.setdefault("LOKY_MAX_CPU_COUNT", "2")
+from config import settings
+
+os.environ.setdefault("OMP_NUM_THREADS", settings.omp_num_threads)
+os.environ.setdefault("OPENBLAS_NUM_THREADS", settings.openblas_num_threads)
+os.environ.setdefault("MKL_NUM_THREADS", settings.mkl_num_threads)
+os.environ.setdefault("LOKY_MAX_CPU_COUNT", settings.loky_max_cpu_count)
 
 import jwt, joblib, pandas as pd
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
@@ -21,13 +24,14 @@ from pydantic import BaseModel, Field, field_validator
 from features import AMBANG, RAW, alasan, build, diagnosa, peringatan
 
 BASE = Path(__file__).parent
-DB = os.environ.get("DB_PATH", str(BASE / "kalibrasi.db"))
-SECRET = os.environ.get("JWT_SECRET", "GANTI-DI-PRODUKSI-" + "x" * 32)
-MODEL_DIR = BASE / "models"
+DB = settings.db_path
+SECRET = settings.jwt_secret
+JWT_EXPIRE_HOURS = settings.jwt_expire_hours
+MODEL_DIR = settings.model_dir
 PERAN = ("teknisi", "penyelia", "admin")
 BATAS = (3, 36)
 
-DATASET_CSV = BASE.parent / "dataset" / "dataset_kalibrasi_sintetis.csv"
+DATASET_CSV = settings.dataset_csv
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
@@ -178,10 +182,14 @@ def init_db():
     if "katalog_id" not in cols:
         c.execute("ALTER TABLE alat ADD COLUMN katalog_id TEXT")
         c.execute("UPDATE alat SET katalog_id = id WHERE katalog_id IS NULL")
-    if not c.execute("SELECT 1 FROM users").fetchone() and os.environ.get("SEED_USERS", "1") == "1":
-        for u, p, n, r in [("teknisi", "teknisi123", "Budi Santoso", "teknisi"), ("penyelia", "penyelia123", "Rina Wijaya", "penyelia"),
-                           ("admin", "admin123", "Dewi Lestari", "admin")]: tambah_user(c, u, p, n, r)
-        print("PERINGATAN: akun demo dibuat (teknisi123, penyelia123, admin123). Ganti kata sandi sebelum dipakai sungguhan.")
+    if not c.execute("SELECT 1 FROM users").fetchone() and settings.seed_users:
+        for u, p, n, r in [
+            ("teknisi", settings.demo_teknisi_password, "Budi Santoso", "teknisi"),
+            ("penyelia", settings.demo_penyelia_password, "Rina Wijaya", "penyelia"),
+            ("admin", settings.demo_admin_password, "Dewi Lestari", "admin"),
+        ]:
+            tambah_user(c, u, p, n, r)
+        print("PERINGATAN: akun demo dibuat dari konfigurasi SEED_USERS=1. Ganti kata sandi sebelum dipakai di produksi.")
     seed_katalog(c)
     c.commit(); c.close()
 
@@ -290,6 +298,14 @@ def kategori_uat(rata2: float) -> str:
 # ---------- aplikasi ----------
 app = FastAPI(title="Aplikasi Kalibrasi Adaptif – PT Royal Eagle Asia", version="2.0")
 app.add_middleware(GZipMiddleware, minimum_size=500)
+if settings.cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.cors_origins),
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 init_db(); muat_model()
 
 
@@ -308,7 +324,7 @@ def login(b: LoginIn, c=Depends(conn)):
         n += 1; gagal[b.username] = (0, time.time() + 60) if n >= 5 else (n, 0)
         raise HTTPException(401, "Nama pengguna atau kata sandi salah")
     gagal.pop(b.username, None)
-    tok = jwt.encode({"sub": r["username"], "nama": r["nama"], "peran": r["peran"], "uid": r["id"], "exp": int(time.time()) + 8 * 3600}, SECRET, algorithm="HS256")
+    tok = jwt.encode({"sub": r["username"], "nama": r["nama"], "peran": r["peran"], "uid": r["id"], "exp": int(time.time()) + JWT_EXPIRE_HOURS * 3600}, SECRET, algorithm="HS256")
     return {"token": tok, "nama": r["nama"], "peran": r["peran"]}
 
 

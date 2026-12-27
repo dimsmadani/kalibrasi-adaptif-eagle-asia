@@ -1,16 +1,30 @@
 # Python environments & caches
 .venv/
 venv/
+backend/.venv/
 __pycache__/
 *.py[cod]
 *$py.class
 *.log
+*.egg-info/
 
-# Local SQLite database (auto-created & seeded via seed_demo.py)
-backend/kalibrasi.db
+# Environment variables (NEVER commit secrets)
+.env
+.env.local
+.env.*.local
+backend/.env
 
-# Internal UI tooling artifacts
-anti-slop/
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local database
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
 
 # OS & Editor
 .DS_Store

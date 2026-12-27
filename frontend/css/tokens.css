@@ -1,0 +1,104 @@
+/* Design tokens & typography base (Light + Dark themes) */
+:root {
+  --bg: #f2f6f4;
+  --card: #ffffff;
+  --surf: #f8fbf9;
+  --ink: #13241d;
+  --mut: #4f625a;
+  --line: #d4dfd9;
+  --acc: #0e7a45;
+  --acc2: #0b5e35;
+  --accbg: #dff2e6;
+  --accink: #0b5630;
+  --ok: #166534;
+  --okbg: #dcfce7;
+  --warn: #854d0e;
+  --warnbg: #fef3c7;
+  --soon: #9a3412;
+  --soonbg: #ffedd5;
+  --bad: #991b1b;
+  --badbg: #fee2e2;
+  --sh: 0 2px 10px rgba(15, 38, 28, 0.06);
+  --r: 10px;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e1715;
+  --card: #15221f;
+  --surf: #1a2b27;
+  --ink: #e7f0ec;
+  --mut: #9bb0a7;
+  --line: #283b36;
+  --acc: #4ade80;
+  --acc2: #22c55e;
+  --accbg: #163828;
+  --accink: #bbf7d0;
+  --ok: #86efac;
+  --okbg: #153624;
+  --warn: #fde047;
+  --warnbg: #3b2f0f;
+  --soon: #fdba74;
+  --soonbg: #42230f;
+  --bad: #fca5a5;
+  --badbg: #451818;
+  --sh: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1, h2, h3 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.25;
+}
+
+h1 { font-size: 23px; }
+h2 { font-size: 18px; margin-bottom: 8px; }
+h3 { font-size: 15.5px; margin: 10px 0 6px; }
+
+.mut {
+  color: var(--mut);
+  font-size: 13.5px;
+}
+
+code {
+  font-family: Consolas, ui-monospace, monospace;
+  font-size: 13px;
+  background: var(--accbg);
+  color: var(--accink);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+a[href], button, select, summary, label[for] {
+  cursor: pointer;
+}
+
+button:disabled, input:disabled, select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2.5px solid var(--acc);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
